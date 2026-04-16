@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cosmo / Write-Offs — UX Cleanup Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   Design tokens — sourced from Ensign's variables.scss
+   ========================================================= */
+:root {
+  --brand-primary: #002F6C;
+  --brand-primary-700: #002656;
+  --brand-primary-800: #00214c;
+  --brand-primary-50: #f2f5f8;
+  --brand-secondary: #0072CE;
+  --brand-secondary-700: #005ba5;
+  --brand-tertiary: #B92634;
+  --brand-success: #0D7F49;
+  --brand-warning: #E08E00;
+  --brand-danger: #C62828;
+  --brand-gray-50: #f5f6f6;
+  --brand-gray-100: #ebecee;
+  --brand-gray-200: #d7d9dc;
+  --brand-gray-300: #c3c6cb;
+  --brand-gray-400: #afb3b9;
+  --brand-gray-500: #374151;
+  --border-color: #E5E7EB;
+  --bg: #F9FAFB;
+  --bg-card: #ffffff;
+  --font-color: #272E39;
+  --font-color-header: #001C41;
+  --font-color-detail: #6c717c;
+  --th-bg: #EAEEF4;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --s-2: 4px; --s-1: 8px; --s0: 12px; --s1: 16px; --s2: 24px; --s3: 32px; --s4: 48px;
+
+  --sidebar-w: 240px;
+  --sidebar-w-collapsed: 56px;
+
+  /* Annotation tokens */
+  --ann-bg: #FFF8E1;
+  --ann-border: #F6AE00;
+  --ann-text: #6E4E00;
+}
+
+/* =========================================================
+   Base
+   ========================================================= */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; color: var(--font-color); background: #EEF1F5; font-size: 14px; line-height: 1.4; }
+h1, h2, h3, h4 { font-family: 'Montserrat', sans-serif; color: var(--font-color-header); margin: 0; font-weight: 700; }
+a { color: var(--brand-primary); }
+
+/* =========================================================
+   Prototype page layout (the wrapper around each preview)
+   ========================================================= */
+.proto-page { max-width: 1320px; margin: 0 auto; padding: var(--s3) var(--s2) var(--s4); }
+.proto-hero { background: linear-gradient(135deg, #002F6C 0%, #0072CE 100%); color: white; border-radius: var(--radius-lg); padding: var(--s3); margin-bottom: var(--s2); }
+.proto-hero h1 { color: white; font-size: 28px; margin-bottom: 8px; }
+.proto-hero p { margin: 0; opacity: 0.9; max-width: 800px; line-height: 1.55; }
+.proto-tocbar { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-top: var(--s2); }
+.proto-tocbar a { background: rgba(255,255,255,0.15); color: white; padding: 6px 12px; border-radius: 999px; text-decoration: none; font-size: 13px; font-weight: 500; transition: background 0.15s; }
+.proto-tocbar a:hover { background: rgba(255,255,255,0.3); }
+
+.section-card { background: white; border-radius: var(--radius-lg); margin-bottom: var(--s2); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.section-head { padding: var(--s2) var(--s2) var(--s1); border-bottom: 1px solid var(--border-color); }
+.section-head h2 { font-size: 20px; margin-bottom: 6px; }
+.section-head p { margin: 0; color: var(--font-color-detail); }
+.section-body { padding: var(--s2); }
+
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+@media (max-width: 1100px) { .compare-grid { grid-template-columns: 1fr; } }
+.compare-col h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: var(--s-1); }
+.compare-col.before h3 { color: var(--brand-danger); }
+.compare-col.after h3 { color: var(--brand-success); }
+.compare-col h3 .label-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: middle; margin-right: 6px; }
+.compare-col.before h3 .label-dot { background: var(--brand-danger); }
+.compare-col.after h3 .label-dot { background: var(--brand-success); }
+
+/* Each "screen" frame */
+.frame { border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; background: var(--bg); }
+.frame-chrome { background: #32363D; color: #C9CBCF; padding: 6px 10px; font-size: 11px; display: flex; align-items: center; gap: 6px; }
+.frame-chrome .dots { display: inline-flex; gap: 4px; }
+.frame-chrome .dot { width: 9px; height: 9px; border-radius: 50%; background: #555; }
+.frame-inner { position: relative; min-height: 360px; }
+
+/* Annotation callout */
+.annot { background: var(--ann-bg); border-left: 3px solid var(--ann-border); color: var(--ann-text); padding: 10px var(--s0); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 12.5px; margin-top: var(--s-1); }
+.annot strong { color: #4E3600; }
+.annot ul { margin: 4px 0 0; padding-left: 18px; }
+.annot li { margin-bottom: 3px; }
+
+/* =========================================================
+   App Shell — reusable across all mocks
+   ========================================================= */
+.app { display: flex; background: var(--bg); min-height: 640px; font-size: 13px; }
+.app.compact { min-height: 520px; }
+
+/* Sidebar */
+.sidebar { width: var(--sidebar-w); background: var(--brand-primary); color: white; display: flex; flex-direction: column; transition: width 0.2s; flex-shrink: 0; }
+.sidebar.collapsed { width: var(--sidebar-w-collapsed); }
+.sidebar-brand { padding: var(--s1) var(--s1) var(--s1); border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 10px; height: 64px; }
+.sidebar.collapsed .sidebar-brand { padding: 0; justify-content: center; }
+.cosmo-mark { width: 32px; height: 32px; flex-shrink: 0; }
+.brand-block { display: flex; flex-direction: column; line-height: 1; }
+.brand-block .app-name { font-family: 'Montserrat', sans-serif; font-weight: 700; color: white; font-size: 16px; letter-spacing: 0.02em; }
+.brand-block .module-name { font-size: 11px; color: rgba(255,255,255,0.65); margin-top: 3px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; }
+.sidebar.collapsed .brand-block { display: none; }
+
+.sidebar-section-label { padding: var(--s1) var(--s1) var(--s-2); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.45); }
+.sidebar.collapsed .sidebar-section-label { display: none; }
+
+.nav-list { list-style: none; margin: 0; padding: 0; }
+.nav-item { display: flex; align-items: center; gap: 12px; padding: 10px var(--s1); color: rgba(255,255,255,0.85); text-decoration: none; position: relative; font-weight: 500; font-size: 13px; cursor: default; border-left: 3px solid transparent; }
+.nav-item:hover { background: rgba(255,255,255,0.06); }
+.nav-item.active { background: rgba(255,255,255,0.1); border-left-color: var(--brand-tertiary); color: white; }
+.nav-item .ico { width: 18px; height: 18px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+.sidebar.collapsed .nav-item { justify-content: center; padding: 10px 0; }
+.sidebar.collapsed .nav-item .label { display: none; }
+.sidebar.collapsed .nav-item { border-left: none; }
+.sidebar.collapsed .nav-item.active { background: rgba(255,255,255,0.12); position: relative; }
+.sidebar.collapsed .nav-item.active::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; background: var(--brand-tertiary); border-radius: 0 2px 2px 0; }
+.sidebar.collapsed .nav-item[data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 100%; top: 50%; transform: translateY(-50%); background: #1a1a1a; color: white; padding: 4px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; margin-left: 8px; z-index: 50; }
+
+.sidebar-footer { margin-top: auto; padding: var(--s1); border-top: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 10px; font-size: 11px; color: rgba(255,255,255,0.6); }
+.sidebar.collapsed .sidebar-footer .label { display: none; }
+
+/* Topbar */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.topbar { height: 56px; background: white; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; padding: 0 var(--s2); gap: var(--s1); }
+.topbar .toggle { width: 32px; height: 32px; border-radius: var(--radius-sm); border: 0; background: transparent; color: var(--brand-primary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.topbar .toggle:hover { background: var(--brand-gray-100); }
+.topbar .ensign-logo { height: 22px; }
+.topbar .spacer { flex: 1; }
+.topbar .topbar-action { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: white; color: var(--brand-primary); font-size: 13px; font-weight: 500; cursor: pointer; }
+.topbar .topbar-action:hover { background: var(--brand-gray-50); }
+.user-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; border: 1px solid var(--border-color); background: white; font-size: 13px; font-weight: 500; color: var(--font-color); cursor: pointer; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--brand-secondary); color: white; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Content area */
+.content { flex: 1; padding: var(--s2); overflow: auto; background: var(--bg); }
+
+/* Page header */
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s1); margin-bottom: var(--s1); }
+.page-header h1 { font-size: 22px; color: var(--font-color-header); }
+.page-header .breadcrumb { font-size: 12px; color: var(--font-color-detail); margin-bottom: 4px; }
+.page-header .actions { display: flex; gap: 8px; align-items: center; }
+
+/* Buttons (normalized) */
+.btn { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-md); padding: 8px 14px; font-size: 13px; font-weight: 500; border: 2px solid transparent; cursor: pointer; transition: all 0.15s; font-family: inherit; line-height: 1.2; }
+.btn svg { width: 14px; height: 14px; }
+.btn-primary { background: var(--brand-primary); border-color: var(--brand-primary); color: white; }
+.btn-primary:hover { background: var(--brand-primary-800); border-color: var(--brand-primary-800); }
+.btn-secondary { background: white; border-color: var(--border-color); color: var(--brand-primary); }
+.btn-secondary:hover { background: var(--brand-gray-50); border-color: var(--brand-primary); }
+.btn-danger { background: white; border-color: var(--brand-danger); color: var(--brand-danger); }
+.btn-danger:hover { background: var(--brand-danger); color: white; }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--brand-primary); padding: 8px 10px; }
+.btn-ghost:hover { background: var(--brand-gray-50); }
+.btn-sm { padding: 6px 10px; font-size: 12px; }
+.btn-icon-only { padding: 8px; width: 34px; height: 34px; justify-content: center; }
+
+/* Cards */
+.card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); margin-bottom: var(--s1); }
+.card-head { display: flex; align-items: center; padding: 14px var(--s1); border-bottom: 1px solid var(--border-color); gap: var(--s1); }
+.card-head .title { display: flex; align-items: center; gap: 10px; }
+.card-head .title .card-icon { width: 28px; height: 28px; border-radius: var(--radius-sm); background: var(--brand-primary-50); color: var(--brand-primary); display: inline-flex; align-items: center; justify-content: center; }
+.card-head h3 { font-size: 15px; margin: 0; }
+.card-head .meta { color: var(--font-color-detail); font-size: 12px; margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--border-color); }
+.card-head .meta strong { color: var(--font-color); font-weight: 600; }
+.card-head .card-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.card-body { padding: var(--s1); }
+.card-body.flush { padding: 0; }
+
+/* Data grid */
+.dg { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dg thead th { background: var(--th-bg); padding: 10px 12px; text-align: left; font-weight: 600; color: var(--font-color-header); font-size: 12px; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+.dg thead th.num, .dg tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.dg tbody td { padding: 10px 12px; border-bottom: 1px solid var(--brand-gray-100); vertical-align: middle; }
+.dg tbody tr:hover { background: var(--brand-primary-50); }
+.dg .sort-ico { opacity: 0.4; margin-left: 4px; font-size: 10px; }
+.dg .cell-link { color: var(--brand-primary); font-weight: 500; text-decoration: none; }
+.dg .cell-link:hover { text-decoration: underline; }
+.dg .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
+.dg .row-ibtn { width: 28px; height: 28px; border-radius: var(--radius-sm); background: var(--brand-primary-50); color: var(--brand-primary); border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.dg .row-ibtn:hover { background: var(--brand-primary); color: white; }
+.dg tfoot td { padding: 10px 12px; font-weight: 600; background: var(--brand-gray-50); border-top: 2px solid var(--border-color); }
+
+/* Empty state */
+.empty { padding: var(--s3) var(--s2); text-align: center; color: var(--font-color-detail); }
+.empty .empty-ico { width: 44px; height: 44px; border-radius: 50%; background: var(--brand-gray-100); color: var(--brand-gray-500); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+
+/* Tabs */
+.tabs { display: flex; gap: 0; border-bottom: 2px solid var(--border-color); margin-bottom: var(--s1); }
+.tab { padding: 10px var(--s1); font-size: 13px; font-weight: 600; color: var(--font-color-detail); border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.tab.active { color: var(--brand-primary); border-bottom-color: var(--brand-tertiary); }
+.tab .badge { background: var(--brand-gray-200); color: var(--brand-gray-500); border-radius: 999px; padding: 1px 8px; font-size: 11px; }
+.tab.active .badge { background: var(--brand-primary); color: white; }
+
+/* Filters */
+.filter-bar { background: white; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--s1); margin-bottom: var(--s1); }
+.filter-bar-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.filter-bar-head h4 { font-size: 13px; font-weight: 600; color: var(--font-color-header); }
+.filter-bar-head .actions { display: flex; gap: var(--s-1); }
+.filter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s0) var(--s1); }
+@media (max-width: 900px) { .filter-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* Form field */
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--brand-gray-500); }
+.field .control { height: 34px; padding: 6px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: white; font-size: 13px; font-family: inherit; color: var(--font-color); display: flex; align-items: center; }
+.field .control.placeholder { color: var(--brand-gray-400); }
+.field select.control, .field input.control { width: 100%; }
+
+/* Property list (for record header) */
+.prop-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-1) var(--s1); padding: var(--s1) var(--s1); background: var(--brand-gray-50); border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+.prop { display: flex; flex-direction: column; min-width: 0; }
+.prop .k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--font-color-detail); margin-bottom: 2px; }
+.prop .v { font-size: 13px; color: var(--font-color); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prop .v a { color: var(--brand-primary); text-decoration: none; }
+.prop .v a:hover { text-decoration: underline; }
+
+/* Status chip */
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.draft { background: #FEF6E7; color: #8A5A00; }
+.chip.pending { background: #E6F1FA; color: var(--brand-secondary-700); }
+.chip.approved { background: #E7F2ED; color: var(--brand-success); }
+
+/* Record header (the replacement header pattern) */
+.record-header { background: white; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--s1) var(--s1) var(--s1); margin-bottom: var(--s1); }
+.rh-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s1); margin-bottom: var(--s1); flex-wrap: wrap; }
+.rh-title { display: flex; flex-direction: column; gap: 6px; }
+.rh-breadcrumb { font-size: 12px; color: var(--font-color-detail); }
+.rh-breadcrumb a { color: var(--brand-primary); text-decoration: none; }
+.rh-title h1 { font-size: 22px; display: flex; align-items: center; gap: var(--s-1); }
+.rh-actions { display: flex; gap: 8px; align-items: center; }
+
+/* Modal */
+.modal-backdrop { position: absolute; inset: 0; background: rgba(15,23,42,0.4); display: flex; align-items: center; justify-content: center; padding: var(--s2); z-index: 40; }
+.modal { background: white; border-radius: var(--radius-lg); width: 100%; max-width: 460px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); overflow: hidden; }
+.modal-head { padding: var(--s1) var(--s2); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: var(--s-1); }
+.modal-head .modal-icon { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.modal-head .modal-icon.success { background: #E7F2ED; color: var(--brand-success); }
+.modal-head h3 { font-size: 16px; flex: 1; }
+.modal-head .close-btn { background: none; border: none; color: var(--font-color-detail); cursor: pointer; padding: 4px; border-radius: 4px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; }
+.modal-head .close-btn:hover { background: var(--brand-gray-100); color: var(--font-color); }
+.modal-body { padding: var(--s1) var(--s2); }
+.modal-body p { margin: 0 0 12px; }
+.modal-body p:last-child { margin-bottom: 0; }
+.modal-body .alert-note { background: #FFF4E5; border-left: 3px solid var(--brand-warning); color: #6E4E00; padding: 10px 12px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 12.5px; margin-top: var(--s-1); }
+.modal-footer { padding: var(--s0) var(--s2); border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: var(--s-1); background: var(--brand-gray-50); }
+
+/* Pattern library cards */
+.pattern-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s1); }
+@media (max-width: 900px) { .pattern-grid { grid-template-columns: 1fr; } }
+.pattern { border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--s1); background: white; }
+.pattern h4 { font-size: 14px; margin-bottom: 4px; color: var(--font-color-header); }
+.pattern .pattern-tag { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand-secondary); background: #E6F1FA; padding: 2px 8px; border-radius: 999px; margin-bottom: var(--s-1); }
+.pattern p { font-size: 12.5px; color: var(--font-color-detail); margin: 6px 0 10px; }
+.pattern-demo { padding: 14px; background: var(--bg); border-radius: var(--radius-sm); border: 1px dashed var(--border-color); margin-top: 8px; }
+
+/* Legend key */
+.legend { display: flex; gap: var(--s1); flex-wrap: wrap; margin-top: var(--s1); }
+.legend .item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--font-color-detail); }
+.legend .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.08); }
+
+/* Issue/Recommendation blocks in critique */
+.critique-grid { display: grid; grid-template-columns: 180px 1fr 1fr; gap: var(--s1); padding: var(--s1); border-bottom: 1px solid var(--border-color); }
+.critique-grid:last-child { border-bottom: none; }
+.critique-grid .focus-label { font-weight: 700; color: var(--font-color-header); font-size: 13px; }
+.critique-grid .focus-label .pill { display: inline-block; font-size: 10px; background: var(--brand-primary-50); color: var(--brand-primary); padding: 2px 8px; border-radius: 999px; margin-top: 6px; }
+.critique-grid .issue { font-size: 12.5px; color: var(--brand-danger); background: #FDEEEE; border-left: 3px solid var(--brand-danger); padding: 8px 10px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.critique-grid .rec { font-size: 12.5px; color: var(--brand-success); background: #E7F2ED; border-left: 3px solid var(--brand-success); padding: 8px 10px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+@media (max-width: 900px) { .critique-grid { grid-template-columns: 1fr; } }
+
+/* Misc */
+.text-link { color: var(--brand-primary); font-weight: 500; text-decoration: none; }
+.text-link:hover { text-decoration: underline; }
+.inline-sep { color: var(--brand-gray-300); margin: 0 8px; }
+</style>
+</head>
+<body>
+
+<!-- SVG DEFS: reusable logos + icons -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <defs>
+    <symbol id="cosmo-mark" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="22" fill="#FFFFFF"/>
+      <path d="M32 7 A17 17 0 1 0 32 41 A13 13 0 1 1 32 7 Z" fill="#1A1A1A"/>
+      <circle cx="28" cy="24" r="6" fill="#FFC94A"/>
+      <circle cx="18" cy="13" r="1.2" fill="#FFC94A"/>
+      <circle cx="14" cy="22" r="1" fill="#FFC94A"/>
+      <circle cx="16" cy="32" r="1.2" fill="#FFC94A"/>
+      <circle cx="22" cy="37" r="1" fill="#FFC94A"/>
+      <circle cx="22" cy="10" r="0.8" fill="#FFC94A"/>
+    </symbol>
+    <symbol id="ensign-wordmark" viewBox="0 0 220 28">
+      <text x="0" y="20" font-family="Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="1.5" fill="#8A8D91">ENSIGN</text>
+      <g transform="translate(88,4)" fill="#002F6C">
+        <path d="M0 6 C 10 -2, 20 -2, 30 6 C 20 2, 10 2, 0 6 Z"/>
+        <path d="M0 12 C 10 4, 20 4, 30 12 C 20 8, 10 8, 0 12 Z"/>
+        <path d="M0 18 C 10 10, 20 10, 30 18 C 20 14, 10 14, 0 18 Z"/>
+      </g>
+      <text x="128" y="20" font-family="Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="1.5" fill="#8A8D91">SERVICES</text>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+  </defs>
+</svg>
+
+<div class="proto-page">
+
+<!-- HERO -->
+<div class="proto-hero">
+  <h1>Cosmo / Write-Offs — UX Cleanup Prototype</h1>
+  <p>A UX critique of the current Acceptance build plus a prescriptive visualization of recommended cleanup. Focused on five areas Ensign flagged: spacing, button patterns, field alignment, logo placement, and sidebar behavior. Everything is built with your existing design tokens (Inter/Montserrat, Atlas spacing scale, Ensign brand palette) so the Mendix team can translate directly into theme overrides.</p>
+  <div class="proto-tocbar">
+    <a href="#logo">1. Logo &amp; Brand Lock-up</a>
+    <a href="#sidebar">2. Sidebar States</a>
+    <a href="#buttons">3. Button System</a>
+    <a href="#header">4. Batch Header &amp; Fields</a>
+    <a href="#grid">5. Grid &amp; Spacing</a>
+    <a href="#modal">6. Modal</a>
+    <a href="#task-detail">7. Task Detail (Expanded Row)</a>
+    <a href="#task-grid">8. Task Mgmt Grid</a>
+    <a href="#patterns">9. Template Patterns</a>
+    <a href="#summary">10. Summary Table</a>
+  </div>
+</div>
+
+<!-- ============================================================
+     1. LOGO & BRAND LOCK-UP
+============================================================ -->
+<section class="section-card" id="logo">
+  <div class="section-head">
+    <h2>1. Logo &amp; Brand Lock-up</h2>
+    <p>The current build mixes two identities inconsistently: Ensign Services appears in the topbar, and &ldquo;Write-Offs&rdquo; is treated as the sidebar brand. The Cosmo mark — which is the actual app-suite identity — is absent. This won&rsquo;t scale when AP, HR, or other Mendix modules ship.</p>
+  </div>
+  <div class="section-body">
+
+    <div class="critique-grid">
+      <div class="focus-label">Brand hierarchy<div class="pill">Org → App → Module</div></div>
+      <div class="issue"><strong>Issue:</strong> Parent (Ensign) and module (&ldquo;Write-Offs&rdquo;) both compete for primary placement. The app-level identity (Cosmo) is missing entirely, so every future module will need its own sidebar title — duplicating the current problem.</div>
+      <div class="rec"><strong>Recommendation:</strong> Establish a 3-tier hierarchy. <strong>Topbar left = Ensign Services</strong> (org, constant across all internal apps). <strong>Sidebar top = Cosmo mark + wordmark</strong> (app, constant across all future Mendix modules). <strong>Module name</strong> (Write-Offs, AP, etc.) moves to a small contextual sub-label under the Cosmo mark, or into the page header.</div>
+    </div>
+
+    <h3 style="margin-top: var(--s1); margin-bottom: 10px; font-size: 14px;">Recommended Lock-up</h3>
+    <div class="compare-grid">
+      <div class="compare-col after">
+        <h3><span class="label-dot"></span>Expanded sidebar brand</h3>
+        <div style="background: var(--brand-primary); padding: 16px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 10px; width: 240px;">
+          <svg width="32" height="32"><use href="#cosmo-mark"/></svg>
+          <div class="brand-block">
+            <span class="app-name">Cosmo</span>
+            <span class="module-name">Write-Offs</span>
+          </div>
+        </div>
+        <div class="annot" style="max-width: 520px;"><strong>Why:</strong> Cosmo is the stable app identity. &ldquo;Write-Offs&rdquo; becomes a subtitle that will be swapped for &ldquo;Accounts Payable&rdquo;, &ldquo;Credentialing&rdquo;, etc. in future modules — no code changes to the brand block itself.</div>
+      </div>
+      <div class="compare-col after">
+        <h3><span class="label-dot"></span>Collapsed sidebar brand</h3>
+        <div style="background: var(--brand-primary); padding: 12px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; width: 56px; height: 64px;">
+          <svg width="32" height="32"><use href="#cosmo-mark"/></svg>
+        </div>
+        <div class="annot" style="max-width: 520px;"><strong>Why:</strong> Text disappears entirely — no wrapping, no stacking. The Cosmo mark alone is strong enough to communicate context. Clicking/hovering can reveal a tooltip with the module name.</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top: var(--s2); margin-bottom: 10px; font-size: 14px;">Topbar Ensign Placement</h3>
+    <div class="frame">
+      <div class="frame-chrome"><span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span>Topbar — Ensign Services as parent org</span></div>
+      <div style="background: white; border-bottom: 1px solid var(--border-color); padding: 0 var(--s2); display: flex; align-items: center; gap: var(--s1); height: 56px;">
+        <button class="btn btn-ghost btn-icon-only" aria-label="Toggle nav"><svg style="width: 18px; height: 18px;"><use href="#i-menu"/></svg></button>
+        <svg width="130" height="22" aria-label="Ensign Services"><use href="#ensign-wordmark"/></svg>
+        <div style="flex: 1;"></div>
+        <button class="btn btn-secondary btn-sm"><svg><use href="#i-mail"/></svg> Global Task Inbox</button>
+        <div class="user-chip"><span class="avatar">NC</span>Nick Chin</div>
+      </div>
+    </div>
+    <div class="annot" style="max-width: 900px;"><strong>Rule of thumb:</strong> Ensign Services is the consistent &ldquo;who owns the platform&rdquo; signal — it never moves, never resizes across modules. Cosmo sits inside that Ensign shell. Think of it like Gmail/Drive/Calendar sharing the Google chrome.</div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     2. SIDEBAR STATES (TASK INBOX — EXPANDED + COLLAPSED)
+============================================================ -->
+<section class="section-card" id="sidebar">
+  <div class="section-head">
+    <h2>2. Sidebar States — Task Inbox (Empty)</h2>
+    <p>Full mock of the Task Inbox page in both nav states. The critique: the current collapsed state still wraps &ldquo;Write-Offs&rdquo; text vertically, and the Filters section has inconsistent internal spacing compared to the grid below it.</p>
+  </div>
+  <div class="section-body">
+
+    <h3 style="font-size: 14px; margin-bottom: 10px;">Expanded Nav — Recommended</h3>
+    <div class="frame">
+      <div class="frame-chrome"><span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span>cosmo.ensignservices.com / write-offs / inbox</span></div>
+      <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+          <div class="sidebar-brand">
+            <svg width="32" height="32"><use href="#cosmo-mark"/></svg>
+            <div class="brand-block">
+              <span class="app-name">Cosmo</span>
+              <span class="module-name">Write-Offs</span>
+            </div>
+          </div>
+          <div class="sidebar-section-label">Workflow</div>
+          <ul class="nav-list">
+            <li class="nav-item active"><span class="ico"><svg><use href="#i-inbox"/></svg></span><span class="label">Inbox</span></li>
+            <li class="nav-item"><span class="ico"><svg><use href="#i-tasks"/></svg></span><span class="label">Task Management</span></li>
+            <li class="nav-item"><span class="ico"><svg><use href="#i-history"/></svg></span><span class="label">Approval History</span></li>
+          </ul>
+          <div class="sidebar-section-label">Records</div>
+          <ul class="nav-list">
+            <li class="nav-item"><span class="ico"><svg><use href="#i-log"/></svg></span><span class="label">Write-Off Log</span></li>
+            <li class="nav-item"><span class="ico"><svg><use href="#i-folder"/></svg></span><span class="label">Legacy Log</span></li>
+            <li class="nav-item"><span class="ico"><svg><use href="#i-report"/></svg></span><span class="label">Reports</span></li>
+          </ul>
+          <div class="sidebar-footer"><span class="avatar" style="width: 24px; height: 24px; font-size: 10px;">NC</span><span class="label">Nick Chin</span></div>
+        </aside>
+        <!-- Main -->
+        <div class="main">
+          <div class="topbar">
+            <button class="btn btn-ghost btn-icon-only" aria-label="Collapse nav"><svg style="width: 18px; height: 18px;"><use href="#i-menu"/></svg></button>
+            <svg width="130" height="22"><use href="#ensign-wordmark"/></svg>
+            <div class="spacer"></div>
+            <button class="topbar-action"><svg width="14" height="14"><use href="#i-mail"/></svg> Global Task Inbox</button>
+            <div class="user-chip"><span class="avatar">NC</span>Nick Chin</div>
+          </div>
+          <div class="content">
+            <div class="page-header">
+              <div>
+                <div class="breadcrumb">Write-Offs <span class="inline-sep">/</span> Inbox</div>
+                <h1>Task Inbox</h1>
+              </div>
+              <div class="actions">
+                <button class="btn btn-primary"><svg><use href="#i-plus"/></svg> New Write-Off</button>
+              </div>
+            </div>
+
+            <div class="tabs">
+              <div class="tab active"><svg width="14" height="14"><use href="#i-inbox"/></svg> Inbox Items <span class="badge">0</span></div>
+              <div class="tab">Unclaimed Tasks <span class="badge">0</span></div>
+            </div>
+
+            <div class="filter-bar">
+              <div class="filter-bar-head">
+                <h4>Filters</h4>
+                <div class="actions">
+                  <button class="btn btn-ghost btn-sm">Copy Unclaimed Filters</button>
+                  <button class="btn btn-ghost btn-sm">Clear Filters</button>
+                </div>
+              </div>
+              <div class="filter-grid">
+                <div class="field"><label>Task Type</label><div class="control placeholder">All types <svg width="12" height="12" style="margin-left: auto;"><use href="#i-chevron"/></svg></div></div>
+                <div class="field"><label>Facility</label><div class="control placeholder">All facilities <svg width="12" height="12" style="margin-left: auto;"><use href="#i-chevron"/></svg></div></div>
+                <div class="field"><label>Write-Off ID</label><div class="control placeholder">Enter ID…</div></div>
+                <div class="field"><label>Task View</label><div class="control">My Tasks <svg width="12" height="12" style="margin-left: auto;"><use href="#i-chevron"/></svg></div></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div class="title"><div class="card-icon"><svg width="14" height="14"><use href="#i-tasks"/></svg></div><h3>Tasks</h3><span class="meta"><strong>0</strong> results</span></div>
+                <div class="card-actions">
+                  <button class="btn btn-secondary btn-sm"><svg><use href="#i-refresh"/></svg> Refresh</button>
+                  <button class="btn btn-ghost btn-icon-only" title="Column filter"><svg><use href="#i-filter"/></svg></button>
+                </div>
+              </div>
+              <div class="card-body flush">
+                <div class="empty">
+                  <div class="empty-ico"><svg width="20" height="20"><use href="#i-inbox"/></svg></div>
+                  <div style="font-weight: 600; color: var(--font-color); margin-bottom: 4px;">No tasks in your inbox</div>
+                  <div style="font-size: 12.5px;">New write-offs assigned to you will appear here. Click <strong>New Write-Off</strong> to start one.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="annot"><strong>Key changes from current build:</strong>
+      <ul>
+        <li><strong>Brand:</strong> Cosmo identity replaces the standalone &ldquo;Write-Offs&rdquo; sidebar title. Module name becomes a subtitle.</li>
+        <li><strong>Primary button:</strong> &ldquo;+ New Write-Off&rdquo; is navy (brand-primary), not red. Red is reserved for destructive actions only.</li>
+        <li><strong>Filters section:</strong> Consistent 16px padding matches the grid below. Labels sit above inputs (not as placeholders), improving scanability.</li>
+        <li><strong>Empty state:</strong> Replaces plain &ldquo;No Tasks Found&rdquo; text with a guided state showing icon + explanation + next action.</li>
+        <li><strong>Nav grouping:</strong> Workflow / Records section labels give structure for future modules (will scale as more nav items are added).</li>
+      </ul>
+    </div>
+
+    <h3 style="font-size: 14px; margin: var(--s2) 0 10px;">Collapsed Nav — Recommended</h3>
+    <div class="frame">
+      <div class="frame-chrome"><span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span>Nav collapsed — icon only, no text wrap</span></div>
+      <div class="app compact">
+        <aside class="sidebar collapsed">
+          <div class="sidebar-brand"><svg width="32" height="32"><use href="#cosmo-mark"/></svg></div>
+          <ul class="nav-list">
+            <li class="nav-item active" data-tip="Inbox"><span class="ico"><svg><use href="#i-inbox"/></svg></span></li>
+            <li class="nav-item" data-tip="Task Management"><span class="ico"><svg><use href="#i-tasks"/></svg></span></li>
+            <li class="nav-item" data-tip="Approval History"><span class="ico"><svg><use href="#i-history"/></svg></span></li>
+            <li class="nav-item" data-tip="Write-Off Log"><span class="ico"><svg><use href="#i-log"/></svg></span></li>
+            <li class="nav-item" data-tip="Legacy Log"><span class="ico"><svg><use href="#i-folder"/></svg></span></li>
+            <li class="nav-item" data-tip="Reports"><span class="ico"><svg><use href="#i-report"/></svg></span></li>
+          </ul>
+        </aside>
+        <div class="main">
+          <div class="topbar">
+            <button class="btn btn-ghost btn-icon-only"><svg style="width: 18px; height: 18px;"><use href="#i-menu"/></svg></button>
+            <svg width="130" height="22"><use href="#ensign-wordmark"/></svg>
+            <div class="spacer"></div>
+            <button class="topbar-action"><svg width="14" height="14"><use href="#i-mail"/></svg> Global Task Inbox</button>
+            <div class="user-chip"><span class="avatar">NC</span>Nick Chin</div>
+          </div>
+          <div class="content">
+            <div class="page-header">
+              <div>
+                <div class="breadcrumb">Write-Offs <span class="inline-sep">/</span> Inbox</div>
+                <h1>Task Inbox</h1>
+              </div>
+              <div class="actions">
+                <button class="btn btn-primary"><svg><use href="#i-plus"/></svg> New Write-Off</button>
+              </div>
+            </div>
+            <div class="annot" style="margin: 0;"><strong>Hover any icon in the collapsed sidebar →</strong> a tooltip reveals the label. No more vertical text wrapping &ldquo;Write Offs&rdquo;.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     3. BUTTON SYSTEM
+============================================================ -->
+<section class="section-card" id="buttons">
+  <div class="section-head">
+    <h2>3. Button System — Icon vs Text vs Icon+Text</h2>
+    <p>Biggest inconsistency: the current &ldquo;+ New Write-Off&rdquo; is red (reserved for destructive actions in your tokens), while other primaries are navy. Icon-only buttons appear in the batch header with no labels or tooltips. A clear hierarchy fixes this.</p>
+  </div>
+  <div class="section-body">
+
+    <div class="critique-grid">
+      <div class="focus-label">Color semantics<div class="pill">Token discipline</div></div>
+      <div class="issue"><strong>Issue:</strong> &ldquo;New Write-Off&rdquo; uses red (brand-tertiary/inverse) — which is also used for &ldquo;Cancel&rdquo; and destructive actions elsewhere. Red + a plus icon sends a mixed signal.</div>
+      <div class="rec"><strong>Recommendation:</strong> Navy for constructive primary. White/outlined for secondary. Red for destructive only. Ghost/text-only for utility.</div>
+    </div>
+    <div class="critique-grid">
+      <div class="focus-label">Icon-only usage<div class="pill">Label or tooltip always</div></div>
+      <div class="issue"><strong>Issue:</strong> Three icon-only buttons in the Batch Edit header (send, cancel, assign, print) have no labels and no tooltips. Users have to guess.</div>
+      <div class="rec"><strong>Recommendation:</strong> Icon-only allowed only when (a) the icon is universally recognized AND (b) a tooltip is attached, OR (c) in dense repeated contexts like grid row actions. Otherwise use icon + label.</div>
+    </div>
+
+    <h3 style="margin-top: var(--s1); margin-bottom: 10px; font-size: 14px;">Button Taxonomy</h3>
+    <div style="background: var(--bg); padding: var(--s2); border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+      <div style="display: grid; grid-template-columns: 160px 1fr 1fr; gap: var(--s1); align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-color);">
+        <div style="font-weight: 700; color: var(--font-color-header);">Primary</div>
+        <div style="color: var(--font-color-detail); font-size: 12.5px;">One per page. The single most important action.<br><strong>Token:</strong> --brand-primary (navy)</div>
+        <div><button class="btn btn-primary"><svg><use href="#i-plus"/></svg> New Write-Off</button></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 160px 1fr 1fr; gap: var(--s1); align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-color);">
+        <div style="font-weight: 700; color: var(--font-color-header);">Secondary</div>
+        <div style="color: var(--font-color-detail); font-size: 12.5px;">Supporting actions at the same level.<br><strong>Token:</strong> white bg, navy border/text</div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-secondary"><svg><use href="#i-send"/></svg> Send for Approval</button>
+          <button class="btn btn-secondary"><svg><use href="#i-user"/></svg> Assign</button>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 160px 1fr 1fr; gap: var(--s1); align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-color);">
+        <div style="font-weight: 700; color: var(--font-color-header);">Destructive</div>
+        <div style="color: var(--font-color-detail); font-size: 12.5px;">Irreversible / cancels workflow state.<br><strong>Token:</strong> --brand-danger (red, outlined first)</div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-danger"><svg><use href="#i-close"/></svg> Cancel Batch</button>
+          <button class="btn btn-danger btn-sm">Remove</button>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 160px 1fr 1fr; gap: var(--s1); align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-color);">
+        <div style="font-weight: 700; color: var(--font-color-header);">Ghost / Utility</div>
+        <div style="color: var(--font-color-detail); font-size: 12.5px;">Low-weight utility actions — never the first thing the eye should land on.</div>
+        <div style="display: flex; gap: 4px;">
+          <button class="btn btn-ghost"><svg><use href="#i-refresh"/></svg> Refresh Tasks</button>
+          <button class="btn btn-ghost">Clear Filters</button>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 160px 1fr 1fr; gap: var(--s1); align-items: center; padding: 10px 0;">
+        <div style="font-weight: 700; color: var(--font-color-header);">Icon-only</div>
+        <div style="color: var(--font-color-detail); font-size: 12.5px;">Only for dense row actions or universally recognized controls. <strong>Tooltip required.</strong></div>
+        <div style="display: flex; gap: 4px;">
+          <button class="btn btn-secondary btn-icon-only" title="Filter columns"><svg><use href="#i-filter"/></svg></button>
+          <button class="btn btn-secondary btn-icon-only" title="Print"><svg><use href="#i-print"/></svg></button>
+          <button class="btn btn-secondary btn-icon-only" title="Refresh"><svg><use href="#i-refresh"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="annot" style="margin-top: var(--s1);"><strong>Decision rule for Mendix devs:</strong> If an action takes a user outside the current context or moves state forward, it&rsquo;s primary/secondary and needs a label. If it modifies view only (filter, refresh, sort), it can be icon-only with tooltip. If it destroys data, it&rsquo;s red and always labeled on first use (can shrink to icon on confirmation screens).</div>
+
+    <h3 style="margin-top: var(--s2); margin-bottom: 10px; font-size: 14px;">Before / After — Batch Edit Action Row</h3>
+    <div class="compare-grid">
+      <div class="compare-col before">
+        <h3><span class="label-dot"></span>Current build</h3>
+        <div style="background: white; padding: var(--s1); border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 4px;">
+          <button style="width: 36px; height: 36px; background: var(--brand-primary); border: 2px solid var(--brand-primary); color: white; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;"><svg width="14" height="14"><use href="#i-send"/></svg></button>
+          <button style="width: 36px; height: 36px; background: var(--brand-danger); border: 2px solid var(--brand-danger); color: white; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;"><svg width="14" height="14"><use href="#i-close"/></svg></button>
+          <button style="width: 36px; height: 36px; background: white; border: 2px solid var(--border-color); color: var(--brand-primary); border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;"><svg width="14" height="14"><use href="#i-user"/></svg></button>
+          <button style="width: 36px; height: 36px; background: white; border: 2px solid var(--border-color); color: var(--brand-primary); border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;"><svg width="14" height="14"><use href="#i-print"/></svg></button>
+        </div>
+        <div class="annot"><strong>Problems:</strong> No labels. Mixed colors (blue, red, white) don&rsquo;t follow taxonomy. New users can&rsquo;t predict what each button does.</div>
+      </div>
+      <div class="compare-col after">
+        <h3><span class="label-dot"></span>Recommended</h3>
+        <div style="background: white; padding: var(--s1); border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
+          <button class="btn btn-secondary btn-icon-only" title="Print batch"><svg><use href="#i-print"/></svg></button>
+          <button class="btn btn-secondary"><svg><use href="#i-user"/></svg> Assign</button>
+          <button class="btn btn-danger"><svg><use href="#i-close"/></svg> Cancel Batch</button>
+          <button class="btn btn-primary"><svg><use href="#i-send"/></svg> Send for Approval</button>
+        </div>
+        <div class="annot"><strong>Why this works:</strong> Primary (Send for Approval) on the right edge follows western F-pattern reading flow. Destructive (Cancel) is red, clearly labeled. Assign is labeled because it&rsquo;s not universally recognized. Print stays icon-only with tooltip — it&rsquo;s universal and secondary.</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     4. BATCH HEADER & FIELD ALIGNMENT  (HIGHEST PRIORITY)
+============================================================ -->
+<section class="section-card" id="header">
+  <div class="section-head">
+    <h2>4. Batch Header &amp; Field Alignment <span style="font-size: 12px; color: var(--brand-danger); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-left: 8px;">High Priority</span></h2>
+    <p>The cluster of read-only properties on the Write-Off header (ID, Status, Close Period, Initiated, Facility, LOB) flows across two rows with inconsistent gaps and mismatched value lengths. Financial fields are left-aligned and inconsistently formatted. This is the single biggest readability win.</p>
+  </div>
+  <div class="section-body">
+
+    <div class="critique-grid">
+      <div class="focus-label">Header property cluster<div class="pill">Definition list</div></div>
+      <div class="issue"><strong>Issue:</strong> Inline <em>Label: Value</em> pairs flow like prose. Long values (&ldquo;Initiated: 4/16/2026 by Steve Calbraith (system admin) (123419580)&rdquo;) push the next field off-grid. No visual hierarchy between identity (ID, Status) and context (Facility, LOB).</div>
+      <div class="rec"><strong>Recommendation:</strong> Property-list grid — label above value, 6 equal columns, fixed width. Group fields by concern: <em>Identity</em> (ID, Status, Close Period) / <em>Context</em> (Facility, LOB, Initiated).</div>
+    </div>
+    <div class="critique-grid">
+      <div class="focus-label">Financial fields<div class="pill">Tabular nums</div></div>
+      <div class="issue"><strong>Issue:</strong> Amount column is left-aligned, inconsistent decimal places, no currency formatting cue. Total ($87.49) floats mid-section-header with no framing.</div>
+      <div class="rec"><strong>Recommendation:</strong> Right-align currency. Use <code>font-variant-numeric: tabular-nums</code> so digits line up. Always show 2 decimals. Put totals in a grid footer row or a prominent summary slot in the section header.</div>
+    </div>
+
+    <h3 style="margin-top: var(--s1); margin-bottom: 10px; font-size: 14px;">Before / After — Record Header</h3>
+    <div class="compare-grid">
+      <div class="compare-col before">
+        <h3><span class="label-dot"></span>Current build</h3>
+        <div style="background: white; padding: var(--s1); border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+          <h2 style="font-size: 20px; margin-bottom: 8px;">Write-Off (Less Than 500)</h2>
+          <div style="font-size: 13px; line-height: 1.8; color: var(--font-color);">
+            <strong>ID:</strong> 10208 &nbsp;&nbsp; <strong>Status:</strong> Pending/Draft &nbsp;&nbsp; <strong>Close Period:</strong> 04/2026 &nbsp;&nbsp; <strong>Initiated:</strong> 4/16/2026 by Steve Calbraith (system admin) (123419580)<br>
+            <strong>Facility:</strong> <a href="#" style="color: var(--brand-primary);">Coronado Healthcare (F10006)</a> &nbsp;&nbsp; <strong>LOB:</strong> SNF
+          </div>
+        </div>
+        <div class="annot"><strong>Problems:</strong> Columns don&rsquo;t align between rows. Scanning for a single property requires reading left-to-right through noise. No clear grouping.</div>
+      </div>
+      <div class="compare-col after">
+        <h3><span class="label-dot"></span>Recommended</h3>
+        <div class="record-header">
+          <div class="rh-top">
+            <div class="rh-title">
+              <div class="rh-breadcrumb"><a href="#">Write-Off Log</a> <span class="inline-sep">/</span> Write-Off 10208</div>
+              <h1>Write-Off (Less Than 500) <span class="chip draft">Pending / Draft</span></h1>
+            </div>
+            <div class="rh-actions">
+              <button class="btn btn-secondary btn-icon-only" title="Print batch"><svg><use href="#i-print"/></svg></button>
+              <button class="btn btn-secondary"><svg><use href="#i-user"/></svg> Assign</button>
+              <button class="btn btn-danger"><svg><use href="#i-close"/></svg> Cancel Batch</button>
+              <button class="btn btn-primary"><svg><use href="#i-send"/></svg> Send for Approval</button>
+            </div>
+          </div>
+          <div class="prop-list">
+            <div class="prop"><span class="k">Write-Off ID</span><span class="v">10208</span></div>
+            <div class="prop"><span class="k">Close Period</span><span class="v">04 / 2026</span></div>
+            <div class="prop"><span class="k">Line of Business</span><span class="v">SNF</span></div>
+            <div class="prop"><span class="k">Facility</span><span class="v"><a href="#">Coronado Healthcare (F10006)</a></span></div>
+            <div class="prop"><span class="k">Initiated</span><span class="v">4/16/2026 · Steve Calbraith</span></div>
+            <div class="prop"><span class="k">Total</span><span class="v" style="font-weight: 700; font-variant-numeric: tabular-nums;">$87.49</span></div>
+          </div>
+        </div>
+        <div class="annot"><strong>Why this works:</strong> Status moves into a chip next to the title — matches how healthcare apps like Epic/Cerner surface state. Property grid has consistent columns that stay aligned regardless of value length. Total is pulled into the header as a summary metric. Breadcrumb provides clear back-path.</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top: var(--s2); margin-bottom: 10px; font-size: 14px;">Full Batch Edit Screen — Recommended</h3>
+    <div class="frame">
+      <div class="frame-chrome"><span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span>cosmo.ensignservices.com / write-offs / edit / 10208</span></div>
+      <div class="app">
+        <aside class="sidebar collapsed">
+          <div class="sidebar-brand"><svg width="32" height="32"><use href="#cosmo-mark"/></svg></div>
+          <ul class="nav-list">
+            <li class="nav-item" data-tip="Inbox"><span class="ico"><svg><use href="#i-inbox"/></svg></span></li>
+            <li class="nav-item" data-tip="Task Management"><span class="ico"><svg><use href="#i-tasks"/></svg></span></li>
+            <li class="nav-item" data-tip="Approval History"><span class="ico"><svg><use href="#i-history"/></svg></span></li>
+            <li class="nav-item active" data-tip="Write-Off Log"><span class="ico"><svg><use href="#i-log"/></svg></span></li>
+            <li class="nav-item" data-tip="Reports"><span class="ico"><svg><use href="#i-report"/></svg></span></li>
+          </ul>
+        </aside>
+        <div class="main">
+          <div class="topbar">
+            <button class="btn btn-ghost btn-icon-only"><svg style="width: 18px; height: 18px;"><use href="#i-menu"/></svg></button>
+            <svg width="130" height="22"><use href="#ensign-wordmark"/></svg>
+            <div class="spacer"></div>
+            <button class="topbar-action"><svg width="14" height="14"><use href="#i-mail"/></svg> Global Task Inbox</button>
+            <div class="user-chip"><span class="avatar" style="background: var(--brand-tertiary);">SC</span>Steve Calbraith</div>
+          </div>
+          <div class="content">
+            <div class="record-header">
+              <div class="rh-top">
+                <div class="rh-title">
+                  <div class="rh-breadcrumb"><a href="#">Write-Off Log</a> <span class="inline-sep">/</span> Write-Off 10208</div>
+                  <h1>Write-Off (Less Than 500) <span class="chip draft">Pending / Draft</span></h1>
+                </div>
+                <div class="rh-actions">
+                  <button class="btn btn-secondary btn-icon-only" title="Print batch"><svg><use href="#i-print"/></svg></button>
+                  <button class="btn btn-secondary"><svg><use href="#i-user"/></svg> Assign</button>
+                  <button class="btn btn-danger"><svg><use href="#i-close"/></svg> Cancel Batch</button>
+                  <button class="btn btn-primary"><svg><use href="#i-send"/></svg> Send for Approval</button>
+                </div>
+              </div>
+              <div class="prop-list">
+                <div class="prop"><span class="k">Write-Off ID</span><span class="v">10208</span></div>
+                <div class="prop"><span class="k">Close Period</span><span class="v">04 / 2026</span></div>
+                <div class="prop"><span class="k">Line of Business</span><span class="v">SNF</span></div>
+                <div class="prop"><span class="k">Facility</span><span class="v"><a href="#">Coronado Healthcare (F10006)</a></span></div>
+                <div class="prop"><span class="k">Initiated</span><span class="v">4/16/2026 · Steve Calbraith</span></div>
+                <div class="prop"><span class="k">Total</span><span class="v" style="font-weight: 700; color: var(--brand-primary); font-variant-numeric: tabular-nums;">$87.49</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div class="title">
+                  <div class="card-icon"><svg width="14" height="14"><use href="#i-folder"/></svg></div>
+                  <h3>Batch Information</h3>
+                  <span class="meta"><strong>1</strong> record &nbsp;·&nbsp; <strong style="font-variant-numeric: tabular-nums;">$87.49</strong> total</span>
+                </div>
+                <div class="card-actions">
+                  <button class="btn btn-secondary btn-sm"><svg><use href="#i-plus"/></svg> Add Record</button>
+                  <button class="btn btn-ghost btn-icon-only" title="Filter columns"><svg><use href="#i-filter"/></svg></button>
+                </div>
+              </div>
+              <div class="card-body flush">
+                <table class="dg">
+                  <thead>
+                    <tr>
+                      <th>MRN</th>
+                      <th>Resident</th>
+                      <th>Payer ID</th>
+                      <th>Payer Name</th>
+                      <th>Payer Type</th>
+                      <th>Payer Code</th>
+                      <th>DoS</th>
+                      <th class="num">Amount</th>
+                      <th style="width: 200px;">GL Account</th>
+                      <th style="width: 80px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><a href="#" class="cell-link">129169</a></td>
+                      <td>Jimmy Cisneros</td>
+                      <td>9713</td>
+                      <td>Mercy Care 12 Lvls (MMCDLTCLP)</td>
+                      <td>Medicaid</td>
+                      <td>LPP</td>
+                      <td>1/2026</td>
+                      <td class="num">$87.49</td>
+                      <td><div class="field" style="margin: 0;"><div class="control" style="height: 28px; font-size: 12px;">000-1305 BAD DEBT MEDICAID <svg width="12" height="12" style="margin-left: auto;"><use href="#i-chevron"/></svg></div></div></td>
+                      <td><div class="row-actions"><button class="row-ibtn" title="Remove"><svg width="14" height="14"><use href="#i-trash"/></svg></button></div></td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="7" style="text-align: right; color: var(--font-color-detail);">Total</td>
+                      <td class="num" style="color: var(--brand-primary);">$87.49</td>
+                      <td colspan="2"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div class="title">
+                  <div class="card-icon"><svg width="14" height="14"><use href="#i-check"/></svg></div>
+                  <h3>Approval</h3>
+                  <span class="meta">No approvals yet</span>
+                </div>
+              </div>
+              <div class="card-body flush">
+                <div class="empty" style="padding: var(--s2);">
+                  <div class="empty-ico"><svg width="20" height="20"><use href="#i-check"/></svg></div>
+                  <div style="font-weight: 600; color: var(--font-color); margin-bottom: 4px;">No approval records yet</div>
+                  <div style="font-size: 12.5px;">Click <strong>Send for Approval</strong> above to route this batch.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="annot"><strong>What changed in this full layout:</strong>
+      <ul>
+        <li><strong>Header property cluster</strong> now sits in a fixed 6-column grid — labels align vertically, values align horizontally, regardless of content length.</li>
+        <li><strong>Status</strong> moved from a &ldquo;Status: Pending/Draft&rdquo; inline pair to a colored chip next to the title, which is a healthcare-standard pattern.</li>
+        <li><strong>Card meta row</strong> (&ldquo;1 record · $87.49 total&rdquo;) shows summary metrics inline with the section title instead of floating.</li>
+        <li><strong>Amount column</strong> is right-aligned, tabular nums, consistent formatting.</li>
+        <li><strong>Grid footer</strong> shows the total in the same column as the values, so eyes can track down the column without searching.</li>
+        <li><strong>Remove</strong> is now a per-row trash icon with tooltip, not a text link — matching other grid row actions.</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     5. GRID & SPACING
+============================================================ -->
+<section class="section-card" id="grid">
+  <div class="section-head">
+    <h2>5. Grid &amp; Spacing</h2>
+    <p>Three spacing issues compound across the current build: Filters section is roomy while data grids are cramped; section-header padding drifts between cards; grid row height is inconsistent with touch/click targets.</p>
+  </div>
+  <div class="section-body">
+    <div class="critique-grid">
+      <div class="focus-label">Spacing scale discipline<div class="pill">8pt grid</div></div>
+      <div class="issue"><strong>Issue:</strong> Filters section has ~28-32px internal padding while data grid rows have ~6-8px row padding. Creates a &ldquo;loose above, cramped below&rdquo; rhythm.</div>
+      <div class="rec"><strong>Recommendation:</strong> Lock all containers to 16px internal padding. Grid rows at 40-44px total height (10px vertical cell padding + 13px line height). Same vertical gap (16px) between cards/sections.</div>
+    </div>
+
+    <h3 style="margin-top: var(--s1); margin-bottom: 10px; font-size: 14px;">Spacing token legend (from your variables.scss)</h3>
+    <div class="legend">
+      <div class="item"><span class="swatch" style="background: var(--brand-primary); width: 4px;"></span>--spacing-xxs · 2px</div>
+      <div class="item"><span class="swatch" style="background: var(--brand-primary); width: 4px;"></span>--spacing-xs · 4px</div>
+      <div class="item"><span class="swatch" style="background: var(--brand-primary); width: 8px;"></span>--spacing-sm · 8px</div>
+      <div class="item"><span class="swatch" style="background: var(--brand-primary); width: 12px;"></span>--spacing-mds · 12px</div>
+      <div class="item"><span class="swatch" style="background: var(--brand-primary); width: 16px;"></span>--spacing-md · 16px</div>
+      <div class="item"><span class="swatch" style="background: var(--brand-primary); width: 24px;"></span>--spacing-lg · 24px</div>
+      <div class="item"><span class="swatch" style="background: var(--brand-primary); width: 32px;"></span>--spacing-xl · 32px</div>
+    </div>
+
+    <div class="annot" style="margin-top: var(--s1);"><strong>Recommended rhythm:</strong> Page padding <code>--spacing-lg</code> (24px) → card internal padding <code>--spacing-md</code> (16px) → between fields in a row <code>--spacing-md</code> (16px) → between a label and its value <code>--spacing-xs</code> (4px). Data grid cell padding 12px horizontal × 10px vertical. When devs ask &ldquo;what padding should this be?&rdquo;, answer: &ldquo;the next step up or down the scale from what you&rsquo;re nested in.&rdquo;</div>
+  </div>
+</section>
+
+<!-- ============================================================
+     6. MODAL
+============================================================ -->
+<section class="section-card" id="modal">
+  <div class="section-head">
+    <h2>6. Send for Approval — Modal</h2>
+    <p>The current confirmation modal is generic (&ldquo;Information&rdquo; title, single OK button). This is a moment where the user has just transitioned their work to another person&rsquo;s queue — the modal should confirm the action and surface the important warning.</p>
+  </div>
+  <div class="section-body">
+
+    <div class="critique-grid">
+      <div class="focus-label">Confirmation clarity<div class="pill">Named action</div></div>
+      <div class="issue"><strong>Issue:</strong> Title &ldquo;Information&rdquo; is generic. The &ldquo;** IMPORTANT **&rdquo; note sits as inline text with no visual weight. Tiny close X.</div>
+      <div class="rec"><strong>Recommendation:</strong> Title names the action (&ldquo;Submitted for Approval&rdquo;). Success icon signals state. Warning becomes a visually framed alert. Two-button footer (Done + View Batch) gives the user an onward path.</div>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-col before">
+        <h3><span class="label-dot"></span>Current build</h3>
+        <div style="background: var(--brand-gray-50); border: 1px solid var(--border-color); padding: var(--s2); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; min-height: 280px;">
+          <div style="background: white; border-radius: 4px; width: 340px; box-shadow: 0 4px 12px rgba(0,0,0,0.12);">
+            <div style="padding: 12px 16px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+              <strong style="color: var(--font-color);">Information</strong>
+              <button style="background: none; border: none; width: 16px; height: 16px; cursor: pointer; color: var(--brand-primary);"><svg width="12" height="12"><use href="#i-close"/></svg></button>
+            </div>
+            <div style="padding: 16px; font-size: 13px;">
+              <p style="margin: 0 0 8px;">Successfully submitted for approval.</p>
+              <p style="margin: 0;"><strong>** IMPORTANT **</strong><br>Do NOT post this to PCC until a Final Approval is obtained.</p>
+            </div>
+            <div style="padding: 8px 16px 16px; display: flex; justify-content: flex-end;">
+              <button style="background: white; border: 1px solid var(--border-color); padding: 6px 16px; border-radius: 4px; color: var(--brand-primary); font-weight: 500; cursor: pointer;">OK</button>
+            </div>
+          </div>
+        </div>
+        <div class="annot"><strong>Problems:</strong> Generic title. Warning blends in with success message. Users scan for 1 second and close — missing the PCC warning.</div>
+      </div>
+      <div class="compare-col after">
+        <h3><span class="label-dot"></span>Recommended</h3>
+        <div style="background: var(--brand-gray-50); border: 1px solid var(--border-color); padding: var(--s2); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; min-height: 280px;">
+          <div class="modal" style="position: static;">
+            <div class="modal-head">
+              <div class="modal-icon success"><svg width="18" height="18"><use href="#i-check"/></svg></div>
+              <h3>Submitted for Approval</h3>
+              <button class="close-btn" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+            </div>
+            <div class="modal-body">
+              <p>Write-Off <strong>10208</strong> has been routed to <strong>Marissa Amescua</strong> for Level 1 review.</p>
+              <div class="alert-note"><strong>Important:</strong> Do <strong>not</strong> post this to PCC until a Final Approval is obtained.</div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn btn-secondary btn-sm">View Batch</button>
+              <button class="btn btn-primary btn-sm">Done</button>
+            </div>
+          </div>
+        </div>
+        <div class="annot"><strong>Why this works:</strong> Named action as title. Success icon confirms state at a glance. Critical warning has visual framing (amber alert) that breaks the pattern. Two-button footer acknowledges that some users want to move on (Done) while others want to verify (View Batch).</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     7. TASK DETAIL / EXPANDED ROW PATTERN
+============================================================ -->
+<section class="section-card" id="task-detail">
+  <div class="section-head">
+    <h2>7. Task Detail Pattern (Expanded Row) <span style="font-size: 12px; color: var(--brand-danger); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-left: 8px;">High Priority</span></h2>
+    <p>The current build expands a clicked task row in-place to reveal a deep detail view containing Dates of Service, Details Entry, Documents, and Approval. The content is too long for an in-row expansion — by the time a user scrolls through it all, they&rsquo;ve lost list context anyway. And inside that expansion, the Details Entry form is arguably the messiest cluster in the app.</p>
+  </div>
+  <div class="section-body">
+
+    <div class="critique-grid">
+      <div class="focus-label">Detail reveal mechanism<div class="pill">Drawer, not inline</div></div>
+      <div class="issue"><strong>Issue:</strong> In-place expansion pushes the rest of the list off-screen. User opens row → scrolls through ~800-1000px of content → loses track of their queue → has to re-find their place.</div>
+      <div class="rec"><strong>Recommendation:</strong> Switch to a <strong>right-side slide-in drawer</strong> (40-50% viewport width). Keeps the task list visible on the left so users can move through the queue without re-navigation. Matches modern review/approval UX (Linear, Jira, Intercom).</div>
+    </div>
+    <div class="critique-grid">
+      <div class="focus-label">Details Entry form<div class="pill">Group + label</div></div>
+      <div class="issue"><strong>Issue:</strong> ~16 fields (M&apos;Care ID, M&apos;Caid ID, GL Code, Indigent, PL, Bad Debt, Service From/To, M&apos;Care R/A, 1st Bill For Coins, M&apos;Caid R/A, Pmt For Fam/Ins, Pd By Fam/Ins, Coins Per M&apos;Care, 1st Stmt After M&apos;Care R/A, Pd By M&apos;Caid) laid out in a flat grid with no grouping. Medicare and Medicaid fields interleave. Currency and dates mix visually.</div>
+      <div class="rec"><strong>Recommendation:</strong> Break into named semantic groups (Medicare, Medicaid, Service Dates, Family/Ins Payments, Classifications). Within each group, use the property-list grid pattern. Currency right-aligned, tabular nums. Spell out abbreviations on first reference (or tooltip).</div>
+    </div>
+    <div class="critique-grid">
+      <div class="focus-label">Top-right action icons<div class="pill">Same as §3</div></div>
+      <div class="issue"><strong>Issue:</strong> The three icon buttons in the top-right (red X, person, logout-looking arrow) are the same unlabeled icons critiqued in §3 — same fix applies here.</div>
+      <div class="rec"><strong>Recommendation:</strong> Inherit the Action Row pattern from §3. Label Cancel/Return/Assign. If this is an approval view, the primary action is &ldquo;Approve&rdquo; or &ldquo;Reject / Return&rdquo; — those need to be the most prominent buttons, not the smallest.</div>
+    </div>
+    <div class="critique-grid">
+      <div class="focus-label">Document list<div class="pill">Required/Optional chips</div></div>
+      <div class="issue"><strong>Issue:</strong> Required vs. Optional is a text label. File attachments show a thin underline with &ldquo;.pdf&rdquo; text and &ldquo;3 KB&rdquo; floating. Icon buttons unlabeled.</div>
+      <div class="rec"><strong>Recommendation:</strong> Required → red chip. Optional → gray chip. Attached file becomes a compact pill with filename, size, and clear preview/download/delete icons. Empty optional slots get a subtle upload affordance.</div>
+    </div>
+
+    <h3 style="margin-top: var(--s1); margin-bottom: 10px; font-size: 14px;">Recommended — Side Drawer Pattern</h3>
+    <div class="frame">
+      <div class="frame-chrome"><span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span>Task Management with detail drawer open — list stays visible</span></div>
+      <div style="display: flex; min-height: 640px; background: var(--bg);">
+        <!-- Sidebar -->
+        <aside class="sidebar collapsed">
+          <div class="sidebar-brand"><svg width="32" height="32"><use href="#cosmo-mark"/></svg></div>
+          <ul class="nav-list">
+            <li class="nav-item" data-tip="Inbox"><span class="ico"><svg><use href="#i-inbox"/></svg></span></li>
+            <li class="nav-item active" data-tip="Task Management"><span class="ico"><svg><use href="#i-tasks"/></svg></span></li>
+            <li class="nav-item" data-tip="Approval History"><span class="ico"><svg><use href="#i-history"/></svg></span></li>
+            <li class="nav-item" data-tip="Write-Off Log"><span class="ico"><svg><use href="#i-log"/></svg></span></li>
+            <li class="nav-item" data-tip="Reports"><span class="ico"><svg><use href="#i-report"/></svg></span></li>
+          </ul>
+        </aside>
+
+        <!-- List (narrowed to 45% when drawer is open) -->
+        <div style="width: 45%; border-right: 1px solid var(--border-color); background: white; display: flex; flex-direction: column;">
+          <div style="padding: 14px 16px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 11px; color: var(--font-color-detail);">Write-Offs / Task Management</div>
+              <h2 style="font-size: 16px; margin-top: 2px;">Task Management <span style="font-weight: 500; color: var(--font-color-detail); font-size: 13px;">27 tasks</span></h2>
+            </div>
+            <button class="btn btn-primary btn-sm"><svg><use href="#i-plus"/></svg> New</button>
+          </div>
+          <div style="flex: 1; overflow: auto;">
+            <table class="dg" style="font-size: 12px;">
+              <thead><tr><th>ID</th><th>Facility</th><th>Assigned</th><th class="num">Total</th><th>Due</th></tr></thead>
+              <tbody>
+                <tr><td><a href="#" class="cell-link">10208</a></td><td>Coronado…</td><td>M. Amescua</td><td class="num">$87.49</td><td>5/5</td></tr>
+                <tr><td><a href="#" class="cell-link">10189</a></td><td>Alamitos…</td><td>J. Bennett</td><td class="num">$1,683.30</td><td>4/21</td></tr>
+                <tr><td><a href="#" class="cell-link">10188</a></td><td>Windsor…</td><td>S. Qazi</td><td class="num">$7,961.00</td><td>4/21</td></tr>
+                <tr style="background: var(--brand-primary-50);"><td><a href="#" class="cell-link"><strong>10162</strong></a></td><td>Coronado…</td><td>—</td><td class="num">$1,167.90</td><td style="color: var(--brand-danger); font-weight: 600;">4/15 <span style="font-size: 10px;">⚠</span></td></tr>
+                <tr><td><a href="#" class="cell-link">10161</a></td><td>Coronado…</td><td>D. Hoppe</td><td class="num">$628.50</td><td>4/20</td></tr>
+                <tr><td><a href="#" class="cell-link">10160</a></td><td>Coronado…</td><td>D. Hoppe</td><td class="num">$4,608.95</td><td>4/20</td></tr>
+                <tr><td><a href="#" class="cell-link">10159</a></td><td>Camelback…</td><td>S. Bentley</td><td class="num">$41.75</td><td>4/17</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Drawer (right side, 55% width) -->
+        <div style="flex: 1; background: white; display: flex; flex-direction: column; box-shadow: -6px 0 16px rgba(15,23,42,0.08); position: relative;">
+          <div style="padding: 14px 18px; border-bottom: 1px solid var(--border-color); display: flex; align-items: flex-start; gap: 12px;">
+            <div style="flex: 1;">
+              <div style="font-size: 11px; color: var(--font-color-detail);">Task 10162 <span class="inline-sep">·</span> Medicare Allowable</div>
+              <h2 style="font-size: 18px; margin-top: 2px;">Write-Off (Medicare Allowable) <span class="chip pending">Pending Approval</span></h2>
+            </div>
+            <button class="btn btn-ghost btn-icon-only" title="Open full page"><svg width="14" height="14"><use href="#i-log"/></svg></button>
+            <button class="btn btn-ghost btn-icon-only" title="Close drawer"><svg><use href="#i-close"/></svg></button>
+          </div>
+
+          <div style="flex: 1; overflow: auto; padding: 16px 18px;">
+            <!-- Record header - grouped -->
+            <div class="prop-list" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 14px;">
+              <div class="prop"><span class="k">Write-Off ID</span><span class="v">10162</span></div>
+              <div class="prop"><span class="k">Facility</span><span class="v"><a href="#">Coronado (F10006)</a></span></div>
+              <div class="prop"><span class="k">LOB</span><span class="v">SNF</span></div>
+              <div class="prop"><span class="k">Total</span><span class="v" style="font-weight: 700; color: var(--brand-primary); font-variant-numeric: tabular-nums;">$1,167.90</span></div>
+              <div class="prop"><span class="k">Resident</span><span class="v">Jimmy Cisneros</span></div>
+              <div class="prop"><span class="k">MRN</span><span class="v">129169</span></div>
+              <div class="prop"><span class="k">Admitted</span><span class="v">10/09/2025</span></div>
+              <div class="prop"><span class="k">Initiated</span><span class="v">4/13/2026 · D. Hoppe</span></div>
+            </div>
+
+            <!-- Dates of Service -->
+            <div class="card" style="margin-bottom: 14px;">
+              <div class="card-head" style="padding: 10px 14px;">
+                <div class="title"><div class="card-icon"><svg width="14" height="14"><use href="#i-log"/></svg></div><h3 style="font-size: 14px;">Dates of Service</h3><span class="meta" style="font-size: 11px;"><strong>1</strong> payer · <strong style="font-variant-numeric: tabular-nums;">$1,167.90</strong></span></div>
+              </div>
+              <div class="card-body flush">
+                <table class="dg" style="font-size: 12px;">
+                  <thead><tr><th>Payer</th><th>Start</th><th>End</th><th class="num">Amount</th></tr></thead>
+                  <tbody><tr><td>PL · Patient Liability</td><td>01/01/2026</td><td>01/31/2026</td><td class="num">$1,167.90</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Details Entry - GROUPED -->
+            <div class="card" style="margin-bottom: 14px;">
+              <div class="card-head" style="padding: 10px 14px;">
+                <div class="title"><div class="card-icon"><svg width="14" height="14"><use href="#i-edit"/></svg></div><h3 style="font-size: 14px;">Details Entry</h3></div>
+              </div>
+              <div class="card-body" style="padding: 14px;">
+                <!-- Classification group -->
+                <div style="margin-bottom: 14px;">
+                  <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brand-secondary); margin-bottom: 8px;">Classification</div>
+                  <div class="prop-list" style="background: transparent; border: 0; padding: 0; grid-template-columns: repeat(4, minmax(0, 1fr));">
+                    <div class="prop"><span class="k">GL Code</span><span class="v">000-1301</span></div>
+                    <div class="prop"><span class="k">Indigent</span><span class="v">Yes</span></div>
+                    <div class="prop"><span class="k">Patient Liability</span><span class="v">Yes</span></div>
+                    <div class="prop"><span class="k">Bad Debt</span><span class="v" style="font-variant-numeric: tabular-nums;">$234.00</span></div>
+                  </div>
+                </div>
+                <!-- Medicare group -->
+                <div style="margin-bottom: 14px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+                  <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brand-secondary); margin-bottom: 8px;">Medicare</div>
+                  <div class="prop-list" style="background: transparent; border: 0; padding: 0; grid-template-columns: repeat(4, minmax(0, 1fr));">
+                    <div class="prop"><span class="k">Medicare ID</span><span class="v">1</span></div>
+                    <div class="prop"><span class="k">Medicare R/A</span><span class="v">3/1/2025</span></div>
+                    <div class="prop"><span class="k">Coins per Medicare</span><span class="v" style="font-variant-numeric: tabular-nums;">$434.00</span></div>
+                    <div class="prop"><span class="k">1st Stmt after R/A</span><span class="v">3/5/2025</span></div>
+                  </div>
+                </div>
+                <!-- Medicaid group -->
+                <div style="margin-bottom: 14px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+                  <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brand-secondary); margin-bottom: 8px;">Medicaid</div>
+                  <div class="prop-list" style="background: transparent; border: 0; padding: 0; grid-template-columns: repeat(4, minmax(0, 1fr));">
+                    <div class="prop"><span class="k">Medicaid ID</span><span class="v">1</span></div>
+                    <div class="prop"><span class="k">Medicaid R/A</span><span class="v">3/3/2025</span></div>
+                    <div class="prop"><span class="k">1st Bill for Coins</span><span class="v">3/2/2025</span></div>
+                    <div class="prop"><span class="k">Pd by Medicaid</span><span class="v" style="font-variant-numeric: tabular-nums;">$100.00</span></div>
+                  </div>
+                </div>
+                <!-- Service dates + family pay -->
+                <div style="padding-top: 12px; border-top: 1px solid var(--border-color);">
+                  <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brand-secondary); margin-bottom: 8px;">Service &amp; Family/Ins Payments</div>
+                  <div class="prop-list" style="background: transparent; border: 0; padding: 0; grid-template-columns: repeat(4, minmax(0, 1fr));">
+                    <div class="prop"><span class="k">Service From</span><span class="v">1/1/2026</span></div>
+                    <div class="prop"><span class="k">Service To</span><span class="v">1/31/2026</span></div>
+                    <div class="prop"><span class="k">Pmt from Fam/Ins</span><span class="v">3/4/2025</span></div>
+                    <div class="prop"><span class="k">Pd by Fam/Ins</span><span class="v" style="font-variant-numeric: tabular-nums;">$100.00</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Documents -->
+            <div class="card" style="margin-bottom: 14px;">
+              <div class="card-head" style="padding: 10px 14px;">
+                <div class="title"><div class="card-icon"><svg width="14" height="14"><use href="#i-folder"/></svg></div><h3 style="font-size: 14px;">Resident DOS Documents</h3><span class="meta" style="font-size: 11px;"><strong>6 of 7</strong> required attached</span></div>
+              </div>
+              <div class="card-body" style="padding: 4px 10px 10px;">
+                <div style="display: flex; flex-direction: column; gap: 4px;">
+                  <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm);"><span class="chip" style="background: #FDEEEE; color: var(--brand-danger); padding: 1px 8px; font-size: 10px;">Required</span><span style="flex: 1; font-size: 12px;">PCC Aging</span><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; background: var(--brand-primary-50); border-radius: 999px; font-size: 11px; color: var(--brand-primary);">pcc-aging_1.pdf <span style="color: var(--font-color-detail);">· 3 KB</span></span><button class="btn btn-ghost btn-icon-only btn-sm" title="Download" style="width: 26px; height: 26px; padding: 4px;"><svg width="12" height="12"><use href="#i-log"/></svg></button></div>
+                  <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm);"><span class="chip" style="background: #FDEEEE; color: var(--brand-danger); padding: 1px 8px; font-size: 10px;">Required</span><span style="flex: 1; font-size: 12px;">PCC Transaction Report</span><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; background: var(--brand-primary-50); border-radius: 999px; font-size: 11px; color: var(--brand-primary);">pcc-tx_1.pdf <span style="color: var(--font-color-detail);">· 3 KB</span></span><button class="btn btn-ghost btn-icon-only btn-sm" title="Download" style="width: 26px; height: 26px; padding: 4px;"><svg width="12" height="12"><use href="#i-log"/></svg></button></div>
+                  <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm);"><span class="chip" style="background: #FDEEEE; color: var(--brand-danger); padding: 1px 8px; font-size: 10px;">Required</span><span style="flex: 1; font-size: 12px;">Medicare RA</span><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; background: var(--brand-primary-50); border-radius: 999px; font-size: 11px; color: var(--brand-primary);">medicare-ra_1.pdf <span style="color: var(--font-color-detail);">· 3 KB</span></span><button class="btn btn-ghost btn-icon-only btn-sm" title="Download" style="width: 26px; height: 26px; padding: 4px;"><svg width="12" height="12"><use href="#i-log"/></svg></button></div>
+                  <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: #FFF4E5;"><span class="chip" style="background: #FDEEEE; color: var(--brand-danger); padding: 1px 8px; font-size: 10px;">Required</span><span style="flex: 1; font-size: 12px; font-weight: 500;">Eligibility Cert <span style="color: var(--brand-warning); font-weight: 600; font-size: 11px;">· Missing</span></span><button class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 11px;">Upload</button></div>
+                  <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm);"><span class="chip" style="background: var(--brand-gray-100); color: var(--font-color-detail); padding: 1px 8px; font-size: 10px;">Optional</span><span style="flex: 1; font-size: 12px; color: var(--font-color-detail);">Managed Care RA</span><button class="btn btn-ghost btn-sm" style="padding: 4px 10px; font-size: 11px; color: var(--font-color-detail);">+ Attach</button></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Approval -->
+            <div class="card">
+              <div class="card-head" style="padding: 10px 14px;">
+                <div class="title"><div class="card-icon"><svg width="14" height="14"><use href="#i-check"/></svg></div><h3 style="font-size: 14px;">Approval</h3></div>
+              </div>
+              <div class="card-body flush">
+                <table class="dg" style="font-size: 12px;">
+                  <thead><tr><th>Level</th><th>Role</th><th>Assigned</th><th>Due</th><th>Decision</th></tr></thead>
+                  <tbody><tr><td>Level 1</td><td>Unassigned</td><td>Unassigned Queue</td><td style="color: var(--brand-danger); font-weight: 600;">4/15/2026 · Overdue</td><td><span class="chip pending">Pending</span></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Drawer footer with primary actions -->
+          <div style="padding: 12px 18px; border-top: 1px solid var(--border-color); background: var(--bg); display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-size: 12px; color: var(--font-color-detail);">Press <kbd style="background: white; border: 1px solid var(--border-color); border-bottom-width: 2px; border-radius: 3px; padding: 1px 5px; font-family: monospace;">J</kbd> / <kbd style="background: white; border: 1px solid var(--border-color); border-bottom-width: 2px; border-radius: 3px; padding: 1px 5px; font-family: monospace;">K</kbd> to move through queue</div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-secondary btn-sm"><svg><use href="#i-user"/></svg> Assign</button>
+              <button class="btn btn-danger btn-sm"><svg><use href="#i-close"/></svg> Reject / Return</button>
+              <button class="btn btn-primary btn-sm"><svg><use href="#i-check"/></svg> Approve</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="annot"><strong>Why the drawer pattern wins here:</strong>
+      <ul>
+        <li><strong>Queue context preserved:</strong> Reviewers processing 20+ tasks can see their progress through the list. Click next row → drawer swaps content, no page navigation.</li>
+        <li><strong>Keyboard-first workflow:</strong> J/K to move through rows, Enter to open, A to approve, R to reject. Power users fly through.</li>
+        <li><strong>Full page still available:</strong> The icon button top-right opens the same content as a dedicated page for users who want to focus or print.</li>
+        <li><strong>Details Entry grouped:</strong> Medicare fields cluster together. Medicaid fields cluster together. Classifications are their own group. Scanning &ldquo;did we capture the Medicare R/A?&rdquo; is trivial now.</li>
+        <li><strong>Primary actions anchored:</strong> Approve/Reject/Assign live in a persistent drawer footer — never scrolled past.</li>
+        <li><strong>Documents as a checklist:</strong> Required/Optional chips replace plain text. Missing required docs surface with an amber state and inline upload.</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     8. TASK MANAGEMENT GRID REFINEMENTS
+============================================================ -->
+<section class="section-card" id="task-grid">
+  <div class="section-head">
+    <h2>8. Task Management Grid — Row Actions &amp; Priority Cues</h2>
+    <p>Three issues in the current grid: the per-row action buttons are three identical blue icons with no labels, overdue status isn&rsquo;t surfaced in the list (only in the detail), and filter state is invisible when the bar is collapsed.</p>
+  </div>
+  <div class="section-body">
+
+    <div class="critique-grid">
+      <div class="focus-label">Row actions<div class="pill">Primary + overflow</div></div>
+      <div class="issue"><strong>Issue:</strong> Three identical solid-blue icon buttons per row give equal weight to three different operations. All are unlabeled. Users guess.</div>
+      <div class="rec"><strong>Recommendation:</strong> One primary row action (&ldquo;Review&rdquo;, or &ldquo;Claim&rdquo; if unassigned) as a small labeled button. Secondary actions move into an overflow kebab menu. Keeps the row visually quiet, actions still discoverable.</div>
+    </div>
+    <div class="critique-grid">
+      <div class="focus-label">Priority cues<div class="pill">Surface overdue</div></div>
+      <div class="issue"><strong>Issue:</strong> Overdue Due dates are shown in red inside the detail drawer (good!) but the same dates are plain black in the list. Users can&rsquo;t scan for what needs attention.</div>
+      <div class="rec"><strong>Recommendation:</strong> Apply the same red/warning treatment to overdue dates in the grid. Consider a leading status dot column (red for overdue, amber for due-today, green for on-track).</div>
+    </div>
+    <div class="critique-grid">
+      <div class="focus-label">Filter state<div class="pill">Visible count</div></div>
+      <div class="issue"><strong>Issue:</strong> When the filter bar is collapsed, there&rsquo;s no indicator of whether filters are active. Users may see &ldquo;0 results&rdquo; and not realize a filter is masking data.</div>
+      <div class="rec"><strong>Recommendation:</strong> Show active filter count in the collapsed bar header (e.g., &ldquo;Filters · 3 active&rdquo;) and render them as removable chips below the bar.</div>
+    </div>
+
+    <h3 style="margin-top: var(--s1); margin-bottom: 10px; font-size: 14px;">Before / After — Grid Row</h3>
+    <div class="compare-grid">
+      <div class="compare-col before">
+        <h3><span class="label-dot"></span>Current build</h3>
+        <div style="background: white; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0; overflow: hidden;">
+          <table class="dg" style="font-size: 12px;">
+            <thead><tr><th>ID</th><th>Facility</th><th>Type</th><th>Assigned</th><th>Total</th><th>Due</th><th style="width: 110px;"></th></tr></thead>
+            <tbody>
+              <tr><td><a href="#" class="cell-link">10178</a></td><td>McAllen Tran…</td><td>Medicare</td><td>unassigned</td><td>$408.56</td><td>4/16/2026</td><td><div style="display: flex; gap: 3px; justify-content: flex-end;"><button style="width: 26px; height: 26px; background: var(--brand-secondary); color: white; border: 0; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"><svg width="12" height="12"><use href="#i-user"/></svg></button><button style="width: 26px; height: 26px; background: var(--brand-secondary); color: white; border: 0; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"><svg width="12" height="12"><use href="#i-send"/></svg></button><button style="width: 26px; height: 26px; background: var(--brand-secondary); color: white; border: 0; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"><svg width="12" height="12"><use href="#i-history"/></svg></button></div></td></tr>
+              <tr><td><a href="#" class="cell-link">10162</a></td><td>Coronado He…</td><td>Medicare</td><td>unassigned</td><td>$1,167.90</td><td>4/15/2026</td><td><div style="display: flex; gap: 3px; justify-content: flex-end;"><button style="width: 26px; height: 26px; background: var(--brand-secondary); color: white; border: 0; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"><svg width="12" height="12"><use href="#i-user"/></svg></button><button style="width: 26px; height: 26px; background: var(--brand-secondary); color: white; border: 0; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"><svg width="12" height="12"><use href="#i-send"/></svg></button><button style="width: 26px; height: 26px; background: var(--brand-secondary); color: white; border: 0; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"><svg width="12" height="12"><use href="#i-history"/></svg></button></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="annot"><strong>Problems:</strong> Three same-weight icons. Overdue 4/15 date looks identical to 4/16. Truncated facility names not recoverable.</div>
+      </div>
+      <div class="compare-col after">
+        <h3><span class="label-dot"></span>Recommended</h3>
+        <div style="background: white; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0; overflow: hidden;">
+          <table class="dg" style="font-size: 12px;">
+            <thead><tr><th style="width: 24px;"></th><th>ID</th><th>Facility</th><th>Type</th><th>Assigned</th><th class="num">Total</th><th>Due</th><th style="width: 130px;"></th></tr></thead>
+            <tbody>
+              <tr><td><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-warning);"></span></td><td><a href="#" class="cell-link">10178</a></td><td title="McAllen Transitional">McAllen Tran…</td><td>Medicare</td><td><span style="color: var(--font-color-detail); font-style: italic;">Unassigned</span></td><td class="num">$408.56</td><td>4/16/2026</td><td><div style="display: flex; gap: 4px; justify-content: flex-end; align-items: center;"><button class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 11px;">Claim</button><button class="btn btn-ghost btn-icon-only btn-sm" title="More actions" style="width: 26px; height: 26px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div></td></tr>
+              <tr><td><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-danger);"></span></td><td><a href="#" class="cell-link">10162</a></td><td title="Coronado Healthcare (F10006)">Coronado He…</td><td>Medicare</td><td><span style="color: var(--font-color-detail); font-style: italic;">Unassigned</span></td><td class="num">$1,167.90</td><td style="color: var(--brand-danger); font-weight: 600;">4/15/2026 · Overdue</td><td><div style="display: flex; gap: 4px; justify-content: flex-end; align-items: center;"><button class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 11px;">Claim</button><button class="btn btn-ghost btn-icon-only btn-sm" title="More actions" style="width: 26px; height: 26px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div></td></tr>
+              <tr><td><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-success);"></span></td><td><a href="#" class="cell-link">10189</a></td><td>Alamitos Bel…</td><td>Medicare</td><td>J. Bennett</td><td class="num">$1,683.30</td><td>4/21/2026</td><td><div style="display: flex; gap: 4px; justify-content: flex-end; align-items: center;"><button class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 11px;">Review</button><button class="btn btn-ghost btn-icon-only btn-sm" title="More actions" style="width: 26px; height: 26px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="annot"><strong>Why this works:</strong> Leading status dot column (red = overdue, amber = due ≤ 48h, green = on track) lets users scan the queue in one second. Primary row action (Claim / Review) is one clear labeled button; secondary actions (View History, Reassign) live behind the kebab. Truncated facility names expand on hover via <code>title</code> tooltips. Row action label changes based on state (&ldquo;Claim&rdquo; when unassigned, &ldquo;Review&rdquo; when claimed) — action matches context.</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     9. TEMPLATE PATTERNS
+============================================================ -->
+<section class="section-card" id="patterns">
+  <div class="section-head">
+    <h2>9. Reusable Template Patterns</h2>
+    <p>These are the building blocks to formalize for future Cosmo modules (AP, HR, Credentialing). Each pattern below maps to a Mendix snippet / page template the team can version in a shared module.</p>
+  </div>
+  <div class="section-body">
+
+    <div class="pattern-grid">
+      <!-- Pattern 1 -->
+      <div class="pattern">
+        <span class="pattern-tag">App Shell</span>
+        <h4>Cosmo / Ensign Brand Lock-up</h4>
+        <p>Reused across every Cosmo module. Only the module-name subtitle changes.</p>
+        <div class="pattern-demo" style="background: var(--brand-primary); display: flex; align-items: center; gap: 10px; padding: 12px;">
+          <svg width="32" height="32"><use href="#cosmo-mark"/></svg>
+          <div class="brand-block"><span class="app-name">Cosmo</span><span class="module-name">Write-Offs</span></div>
+        </div>
+      </div>
+
+      <!-- Pattern 2 -->
+      <div class="pattern">
+        <span class="pattern-tag">Record Header</span>
+        <h4>Title + Status Chip + Property Grid + Action Row</h4>
+        <p>Use on any record detail page. 6-column property grid, title/chip/breadcrumb slot, right-aligned action row.</p>
+        <div class="pattern-demo">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+            <div>
+              <div style="font-size: 11px; color: var(--font-color-detail);">Section <span class="inline-sep">/</span> Record 001</div>
+              <div style="font-size: 16px; font-weight: 700;">Record Title <span class="chip draft">Status</span></div>
+            </div>
+            <button class="btn btn-primary btn-sm">Primary Action</button>
+          </div>
+          <div class="prop-list" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="prop"><span class="k">Field A</span><span class="v">Value A</span></div>
+            <div class="prop"><span class="k">Field B</span><span class="v">Value B</span></div>
+            <div class="prop"><span class="k">Field C</span><span class="v">Value C</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pattern 3 -->
+      <div class="pattern">
+        <span class="pattern-tag">Data Card</span>
+        <h4>Section Header with Slots</h4>
+        <p>Title + icon on left. Optional metric strip in middle. Actions on right. Makes the Batch Information section layout a re-usable template.</p>
+        <div class="pattern-demo" style="padding: 0; background: white;">
+          <div class="card-head" style="border-bottom: 0; padding: 12px 14px;">
+            <div class="title"><div class="card-icon"><svg width="14" height="14"><use href="#i-folder"/></svg></div><h3 style="font-size: 14px;">Section Title</h3><span class="meta" style="font-size: 11px;"><strong>12</strong> items</span></div>
+            <div class="card-actions"><button class="btn btn-secondary btn-sm"><svg><use href="#i-plus"/></svg> Add</button><button class="btn btn-ghost btn-icon-only"><svg><use href="#i-filter"/></svg></button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pattern 4 -->
+      <div class="pattern">
+        <span class="pattern-tag">Financial Field</span>
+        <h4>Tabular Numbers + Right Alignment</h4>
+        <p>Any currency or quantity column. Enforces <code>font-variant-numeric: tabular-nums</code>, right align, 2 decimals, $ prefix.</p>
+        <div class="pattern-demo" style="padding: 0;">
+          <table class="dg" style="font-size: 12px;">
+            <thead><tr><th>Label</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>Medicare Allowable</td><td class="num">$1,234.56</td></tr>
+              <tr><td>Less Than 500</td><td class="num">$87.49</td></tr>
+              <tr><td>Medicaid Writeoff</td><td class="num">$22,443.83</td></tr>
+            </tbody>
+            <tfoot><tr><td style="text-align: right; color: var(--font-color-detail);">Total</td><td class="num" style="color: var(--brand-primary);">$23,765.88</td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pattern 5 -->
+      <div class="pattern">
+        <span class="pattern-tag">Filter Bar</span>
+        <h4>Inline Filters with Clear / Save View</h4>
+        <p>4-up responsive filter grid. Labels above inputs. Utility actions (clear, save) aligned top-right of the bar.</p>
+        <div class="pattern-demo" style="padding: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;"><strong style="font-size: 12px;">Filters</strong><button class="btn btn-ghost btn-sm">Clear</button></div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+            <div class="field"><label>Type</label><div class="control" style="height: 30px; font-size: 12px;">All</div></div>
+            <div class="field"><label>Facility</label><div class="control" style="height: 30px; font-size: 12px;">All</div></div>
+            <div class="field"><label>Status</label><div class="control" style="height: 30px; font-size: 12px;">Any</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pattern 6 -->
+      <div class="pattern">
+        <span class="pattern-tag">Empty State</span>
+        <h4>Icon + Title + Hint + Next Action</h4>
+        <p>Replaces the plain &ldquo;No records found&rdquo; text. Guides the user toward the next action instead of leaving them stuck.</p>
+        <div class="pattern-demo">
+          <div class="empty" style="padding: 18px 12px;">
+            <div class="empty-ico"><svg width="18" height="18"><use href="#i-inbox"/></svg></div>
+            <div style="font-weight: 600; color: var(--font-color); font-size: 12.5px;">Nothing here yet</div>
+            <div style="font-size: 11.5px;">Click <strong>Add</strong> above to get started.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pattern 7 -->
+      <div class="pattern">
+        <span class="pattern-tag">Action Row</span>
+        <h4>Primary on Right, Destructive Before It</h4>
+        <p>Right-aligned row. Primary action is the last item (F-pattern reading flow). Destructive actions are red and come right before primary.</p>
+        <div class="pattern-demo" style="display: flex; justify-content: flex-end; gap: 8px;">
+          <button class="btn btn-secondary btn-icon-only" title="More"><svg><use href="#i-print"/></svg></button>
+          <button class="btn btn-secondary btn-sm">Secondary</button>
+          <button class="btn btn-danger btn-sm"><svg><use href="#i-close"/></svg> Cancel</button>
+          <button class="btn btn-primary btn-sm"><svg><use href="#i-send"/></svg> Submit</button>
+        </div>
+      </div>
+
+      <!-- Pattern 8 -->
+      <div class="pattern">
+        <span class="pattern-tag">Confirmation Modal</span>
+        <h4>Named Action + Icon + Alert Note</h4>
+        <p>Title states the action, not &ldquo;Information&rdquo;. Icon signals state. Warnings get visual framing. Footer has cancel/primary pair.</p>
+        <div class="pattern-demo" style="padding: 10px;">
+          <div style="background: white; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 12px;">
+            <div style="padding: 10px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px;"><div class="modal-icon success" style="width: 24px; height: 24px;"><svg width="12" height="12"><use href="#i-check"/></svg></div><strong>Action Completed</strong></div>
+            <div style="padding: 10px; color: var(--font-color-detail);">Short confirmation message and a warning alert.</div>
+            <div style="padding: 8px 10px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 6px; background: var(--brand-gray-50);"><button class="btn btn-secondary btn-sm">Close</button><button class="btn btn-primary btn-sm">OK</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pattern 9 -->
+      <div class="pattern">
+        <span class="pattern-tag">Side Drawer</span>
+        <h4>List-Retaining Task Detail Drawer</h4>
+        <p>Replaces the chunky expanded-row pattern. Keeps the task list visible on the left so users stay oriented, while detail loads on the right with a persistent footer of actions and J/K keyboard navigation between records.</p>
+        <div class="pattern-demo" style="padding: 0;">
+          <div style="display: grid; grid-template-columns: 45% 55%; height: 140px; background: var(--bg); border: 1px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden;">
+            <div style="border-right: 1px solid var(--border-color); background: white; font-size: 11px;">
+              <div style="padding: 6px 10px; background: var(--brand-primary-50); border-left: 3px solid var(--brand-primary); font-weight: 600;">Task #1 · selected</div>
+              <div style="padding: 6px 10px; border-top: 1px solid var(--border-color);">Task #2</div>
+              <div style="padding: 6px 10px; border-top: 1px solid var(--border-color);">Task #3</div>
+            </div>
+            <div style="display: flex; flex-direction: column; background: white; font-size: 11px;">
+              <div style="padding: 8px; border-bottom: 1px solid var(--border-color); font-weight: 700;">Detail header</div>
+              <div style="padding: 8px; flex: 1; color: var(--font-color-detail);">Grouped content loads here</div>
+              <div style="padding: 6px 8px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 4px; background: var(--brand-gray-50);">
+                <button class="btn btn-secondary btn-sm" style="padding: 2px 8px; font-size: 10px;">Reject</button>
+                <button class="btn btn-primary btn-sm" style="padding: 2px 8px; font-size: 10px;">Approve</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pattern 10 -->
+      <div class="pattern">
+        <span class="pattern-tag">Grouped Property Sections</span>
+        <h4>Semantic Grouping for Dense Forms</h4>
+        <p>Any form with 10+ fields should be grouped (e.g. Classification / Medicare / Medicaid / Service) with small caps group headers. Two-column property grid inside each group. Replaces the flat 16-field wall in Details Entry.</p>
+        <div class="pattern-demo" style="padding: 10px;">
+          <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--font-color-detail); border-bottom: 1px solid var(--border-color); padding-bottom: 4px; margin-bottom: 6px;">Group Name</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 11px;">
+            <div><span style="color: var(--font-color-detail); display: block; font-size: 10px;">Field A</span><span style="font-weight: 500;">Value A</span></div>
+            <div><span style="color: var(--font-color-detail); display: block; font-size: 10px;">Field B</span><span style="font-weight: 500;">Value B</span></div>
+            <div><span style="color: var(--font-color-detail); display: block; font-size: 10px;">Field C</span><span style="font-weight: 500;">Value C</span></div>
+            <div><span style="color: var(--font-color-detail); display: block; font-size: 10px;">Field D</span><span style="font-weight: 500;">Value D</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pattern 11 -->
+      <div class="pattern">
+        <span class="pattern-tag">Document Row</span>
+        <h4>Required vs Optional Chip + Missing State</h4>
+        <p>Document lists need at-a-glance scan of what&rsquo;s required vs optional and what&rsquo;s missing. Red chip + amber row for a missing required doc signals &ldquo;blocker&rdquo; at a glance.</p>
+        <div class="pattern-demo" style="padding: 8px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 11px; margin-bottom: 4px;">
+            <div style="display: flex; align-items: center; gap: 6px;"><svg width="12" height="12" style="color: var(--brand-primary);"><use href="#i-folder"/></svg> <span>Approval.pdf</span><span class="chip" style="background: #FDEEEE; color: var(--brand-danger); padding: 1px 6px; font-size: 10px;">Required</span></div>
+            <button class="btn btn-ghost btn-icon-only" style="padding: 2px;"><svg width="12" height="12"><use href="#i-print"/></svg></button>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border: 1px solid var(--brand-warning); background: #FFF8E1; border-radius: var(--radius-sm); font-size: 11px;">
+            <div style="display: flex; align-items: center; gap: 6px;"><span style="color: var(--brand-warning);">⚠</span><span style="color: var(--ann-text);">Medicare EOB — missing</span><span class="chip" style="background: #FDEEEE; color: var(--brand-danger); padding: 1px 6px; font-size: 10px;">Required</span></div>
+            <button class="btn btn-secondary btn-sm" style="padding: 2px 8px; font-size: 10px;">Upload</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pattern 12 -->
+      <div class="pattern">
+        <span class="pattern-tag">Row Priority Cue</span>
+        <h4>Leading Status Dot + Overdue Red</h4>
+        <p>A fixed 24px leading column with color dot (red/amber/green) gives instant triage in long task lists. Overdue dates recolor to red. Removes the need for users to read every row to find urgent work.</p>
+        <div class="pattern-demo" style="padding: 0;">
+          <table class="dg" style="font-size: 11px;">
+            <thead><tr><th style="width: 24px;"></th><th>Task</th><th>Due</th></tr></thead>
+            <tbody>
+              <tr><td><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-danger);"></span></td><td>Review claim</td><td style="color: var(--brand-danger); font-weight: 600;">Apr 10 · overdue</td></tr>
+              <tr><td><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-warning);"></span></td><td>Approve batch</td><td>Apr 17</td></tr>
+              <tr><td><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-success);"></span></td><td>Close period</td><td>Apr 30</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="annot" style="margin-top: var(--s2);"><strong>How to operationalize:</strong> Each pattern above should become a Mendix Snippet (or a small Building Block page template) stored in a shared module. Then every new Cosmo app imports that module and can&rsquo;t accidentally diverge. When you need to tune spacing/color globally, you change it once in the shared module and all apps inherit.</div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     8. SUMMARY
+============================================================ -->
+<section class="section-card" id="summary">
+  <div class="section-head">
+    <h2>10. Summary — Prioritized Cleanup</h2>
+    <p>Ordered by impact-to-effort. The first three unblock the production release; the rest should be tackled during template extraction.</p>
+  </div>
+  <div class="section-body">
+    <table class="dg">
+      <thead>
+        <tr>
+          <th style="width: 44px;">#</th>
+          <th>Cleanup item</th>
+          <th style="width: 100px;">Priority</th>
+          <th style="width: 120px;">Effort</th>
+          <th>Template benefit</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Rebuild batch header as property-list grid</strong> — 6-column grid, status chip, breadcrumb</td><td><span class="chip" style="background: #FDEEEE; color: var(--brand-danger);">High</span></td><td>Medium</td><td>Becomes &ldquo;Record Header&rdquo; template</td></tr>
+        <tr><td>2</td><td><strong>Convert Task Inbox expanded row to side drawer</strong> — keeps list visible, adds J/K navigation, persistent footer actions</td><td><span class="chip" style="background: #FDEEEE; color: var(--brand-danger);">High</span></td><td>Medium</td><td>&ldquo;Side Drawer&rdquo; pattern</td></tr>
+        <tr><td>3</td><td><strong>Group Details Entry into semantic sections</strong> — Classification / Medicare / Medicaid / Service &amp; Family</td><td><span class="chip" style="background: #FDEEEE; color: var(--brand-danger);">High</span></td><td>Low</td><td>&ldquo;Grouped Property Sections&rdquo; pattern</td></tr>
+        <tr><td>4</td><td><strong>Recolor &ldquo;New Write-Off&rdquo; to navy primary</strong> and apply button taxonomy across all CTAs</td><td><span class="chip" style="background: #FDEEEE; color: var(--brand-danger);">High</span></td><td>Low</td><td>Establishes button system</td></tr>
+        <tr><td>5</td><td><strong>Label the icon-only buttons</strong> in batch edit header (Send for Approval, Cancel, Assign, Print)</td><td><span class="chip" style="background: #FDEEEE; color: var(--brand-danger);">High</span></td><td>Low</td><td>Enforces &ldquo;tooltip-or-label&rdquo; rule</td></tr>
+        <tr><td>6</td><td><strong>Task list row actions:</strong> primary button (Claim/Review) + kebab overflow; remove 5 identical icon-only buttons</td><td><span class="chip" style="background: #FDEEEE; color: var(--brand-danger);">High</span></td><td>Low</td><td>&ldquo;Action Row&rdquo; pattern</td></tr>
+        <tr><td>7</td><td><strong>Add priority cue column</strong> — leading status dot + red overdue dates in Task Management grid</td><td><span class="chip" style="background: #FEF6E7; color: #8A5A00;">Med</span></td><td>Low</td><td>&ldquo;Row Priority Cue&rdquo; pattern</td></tr>
+        <tr><td>8</td><td><strong>Swap sidebar identity to Cosmo mark + wordmark</strong>; fix collapsed state to icon-only</td><td><span class="chip" style="background: #FEF6E7; color: #8A5A00;">Med</span></td><td>Low</td><td>Unblocks all future modules</td></tr>
+        <tr><td>9</td><td><strong>Documents card:</strong> Required/Optional chips, amber missing-state row, upload CTA in-line</td><td><span class="chip" style="background: #FEF6E7; color: #8A5A00;">Med</span></td><td>Low</td><td>&ldquo;Document Row&rdquo; pattern</td></tr>
+        <tr><td>10</td><td><strong>Right-align financial columns</strong>, add tabular nums, enforce 2 decimals, add total row</td><td><span class="chip" style="background: #FEF6E7; color: #8A5A00;">Med</span></td><td>Low</td><td>&ldquo;Financial Field&rdquo; pattern</td></tr>
+        <tr><td>11</td><td><strong>Normalize spacing:</strong> 16px card padding everywhere, 40-44px grid rows, 24px between cards</td><td><span class="chip" style="background: #FEF6E7; color: #8A5A00;">Med</span></td><td>Medium</td><td>Spacing token discipline</td></tr>
+        <tr><td>12</td><td><strong>Upgrade &ldquo;Information&rdquo; modal</strong> to named confirmation with icon, alert note, 2-button footer</td><td><span class="chip" style="background: #E6F1FA; color: var(--brand-secondary-700);">Low</span></td><td>Low</td><td>&ldquo;Confirmation Modal&rdquo; pattern</td></tr>
+        <tr><td>13</td><td><strong>Replace plain empty-state text</strong> with icon + hint + next-action pattern</td><td><span class="chip" style="background: #E6F1FA; color: var(--brand-secondary-700);">Low</span></td><td>Low</td><td>&ldquo;Empty State&rdquo; pattern</td></tr>
+        <tr><td>14</td><td><strong>Section header slot system</strong> (title / metric / actions) for all data cards</td><td><span class="chip" style="background: #E6F1FA; color: var(--brand-secondary-700);">Low</span></td><td>Medium</td><td>&ldquo;Data Card&rdquo; pattern</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer style="text-align: center; padding: var(--s2); color: var(--font-color-detail); font-size: 12px;">
+  Prepared for Ensign Services · Cosmo / Write-Offs UX Cleanup · April 2026
+</footer>
+
+</div>
+</body>
+</html>
