@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Cosmo / Write-Offs — UX Cleanup Prototype</title>
+<title>Cosmos / Write-Offs — UX Cleanup Prototype</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 /* =========================================================
@@ -107,7 +107,7 @@ a { color: var(--brand-primary); }
 .sidebar.collapsed { width: var(--sidebar-w-collapsed); }
 .sidebar-brand { padding: var(--s1) var(--s1) var(--s1); border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 10px; height: 64px; }
 .sidebar.collapsed .sidebar-brand { padding: 0; justify-content: center; }
-.cosmo-mark { width: 32px; height: 32px; flex-shrink: 0; }
+.Cosmos-mark { width: 32px; height: 32px; flex-shrink: 0; }
 .brand-block { display: flex; flex-direction: column; line-height: 1; }
 .brand-block .app-name { font-family: 'Montserrat', sans-serif; font-weight: 700; color: white; font-size: 16px; letter-spacing: 0.02em; }
 .brand-block .module-name { font-size: 11px; color: rgba(255,255,255,0.65); margin-top: 3px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; }
@@ -291,7 +291,7 @@ a { color: var(--brand-primary); }
 <!-- SVG DEFS: reusable logos + icons -->
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
   <defs>
-    <symbol id="cosmo-mark" viewBox="0 0 48 48">
+    <symbol id="Cosmos-mark" viewBox="0 0 48 48">
       <circle cx="24" cy="24" r="22" fill="#FFFFFF"/>
       <path d="M32 7 A17 17 0 1 0 32 41 A13 13 0 1 1 32 7 Z" fill="#1A1A1A"/>
       <circle cx="28" cy="24" r="6" fill="#FFC94A"/>
@@ -337,7 +337,7 @@ a { color: var(--brand-primary); }
 
 <!-- HERO -->
 <div class="proto-hero">
-  <h1>Cosmo / Write-Offs — UX Cleanup Prototype</h1>
+  <h1>Cosmos / Write-Offs — UX Cleanup Prototype</h1>
   <p>A UX critique of the current Acceptance build plus a prescriptive visualization of recommended cleanup. Focused on five areas Ensign flagged: spacing, button patterns, field alignment, logo placement, and sidebar behavior. Everything is built with your existing design tokens (Inter/Montserrat, Atlas spacing scale, Ensign brand palette) so the Mendix team can translate directly into theme overrides.</p>
   <div class="proto-tocbar">
     <a href="#logo">1. Logo &amp; Brand Lock-up</a>
@@ -359,14 +359,14 @@ a { color: var(--brand-primary); }
 <section class="section-card" id="logo">
   <div class="section-head">
     <h2>1. Logo &amp; Brand Lock-up</h2>
-    <p>The current build mixes two identities inconsistently: Ensign Services appears in the topbar, and &ldquo;Write-Offs&rdquo; is treated as the sidebar brand. The Cosmo mark — which is the actual app-suite identity — is absent. This won&rsquo;t scale when AP, HR, or other Mendix modules ship.</p>
+    <p>The current build mixes two identities inconsistently: Ensign Services appears in the topbar, and &ldquo;Write-Offs&rdquo; is treated as the sidebar brand. The Cosmos mark — which is the actual app-suite identity — is absent. This won&rsquo;t scale when AP, HR, or other Mendix modules ship.</p>
   </div>
   <div class="section-body">
 
     <div class="critique-grid">
       <div class="focus-label">Brand hierarchy<div class="pill">Org → App → Module</div></div>
-      <div class="issue"><strong>Issue:</strong> Parent (Ensign) and module (&ldquo;Write-Offs&rdquo;) both compete for primary placement. The app-level identity (Cosmo) is missing entirely, so every future module will need its own sidebar title — duplicating the current problem.</div>
-      <div class="rec"><strong>Recommendation:</strong> Establish a 3-tier hierarchy. <strong>Topbar left = Ensign Services</strong> (org, constant across all internal apps). <strong>Sidebar top = Cosmo mark + wordmark</strong> (app, constant across all future Mendix modules). <strong>Module name</strong> (Write-Offs, AP, etc.) moves to a small contextual sub-label under the Cosmo mark, or into the page header.</div>
+      <div class="issue"><strong>Issue:</strong> Parent (Ensign) and module (&ldquo;Write-Offs&rdquo;) both compete for primary placement. The app-level identity (Cosmos) is missing entirely, so every future module will need its own sidebar title — duplicating the current problem.</div>
+      <div class="rec"><strong>Recommendation:</strong> Establish a 3-tier hierarchy. <strong>Topbar left = Ensign Services</strong> (org, constant across all internal apps). <strong>Sidebar top = Cosmos mark + wordmark</strong> (app, constant across all future Mendix modules). <strong>Module name</strong> (Write-Offs, AP, etc.) moves to a small contextual sub-label under the Cosmos mark, or into the page header.</div>
     </div>
 
     <h3 style="margin-top: var(--s1); margin-bottom: 10px; font-size: 14px;">Recommended Lock-up</h3>
@@ -374,20 +374,20 @@ a { color: var(--brand-primary); }
       <div class="compare-col after">
         <h3><span class="label-dot"></span>Expanded sidebar brand</h3>
         <div style="background: var(--brand-primary); padding: 16px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 10px; width: 240px;">
-          <svg width="32" height="32"><use href="#cosmo-mark"/></svg>
+          <svg width="32" height="32"><use href="#Cosmos-mark"/></svg>
           <div class="brand-block">
-            <span class="app-name">Cosmo</span>
+            <span class="app-name">Cosmos</span>
             <span class="module-name">Write-Offs</span>
           </div>
         </div>
-        <div class="annot" style="max-width: 520px;"><strong>Why:</strong> Cosmo is the stable app identity. &ldquo;Write-Offs&rdquo; becomes a subtitle that will be swapped for &ldquo;Accounts Payable&rdquo;, &ldquo;Credentialing&rdquo;, etc. in future modules — no code changes to the brand block itself.</div>
+        <div class="annot" style="max-width: 520px;"><strong>Why:</strong> Cosmos is the stable app identity. &ldquo;Write-Offs&rdquo; becomes a subtitle that will be swapped for &ldquo;Accounts Payable&rdquo;, &ldquo;Credentialing&rdquo;, etc. in future modules — no code changes to the brand block itself.</div>
       </div>
       <div class="compare-col after">
         <h3><span class="label-dot"></span>Collapsed sidebar brand</h3>
         <div style="background: var(--brand-primary); padding: 12px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; width: 56px; height: 64px;">
-          <svg width="32" height="32"><use href="#cosmo-mark"/></svg>
+          <svg width="32" height="32"><use href="#Cosmos-mark"/></svg>
         </div>
-        <div class="annot" style="max-width: 520px;"><strong>Why:</strong> Text disappears entirely — no wrapping, no stacking. The Cosmo mark alone is strong enough to communicate context. Clicking/hovering can reveal a tooltip with the module name.</div>
+        <div class="annot" style="max-width: 520px;"><strong>Why:</strong> Text disappears entirely — no wrapping, no stacking. The Cosmos mark alone is strong enough to communicate context. Clicking/hovering can reveal a tooltip with the module name.</div>
       </div>
     </div>
 
@@ -402,7 +402,7 @@ a { color: var(--brand-primary); }
         <div class="user-chip"><span class="avatar">NC</span>Nick Chin</div>
       </div>
     </div>
-    <div class="annot" style="max-width: 900px;"><strong>Rule of thumb:</strong> Ensign Services is the consistent &ldquo;who owns the platform&rdquo; signal — it never moves, never resizes across modules. Cosmo sits inside that Ensign shell. Think of it like Gmail/Drive/Calendar sharing the Google chrome.</div>
+    <div class="annot" style="max-width: 900px;"><strong>Rule of thumb:</strong> Ensign Services is the consistent &ldquo;who owns the platform&rdquo; signal — it never moves, never resizes across modules. Cosmos sits inside that Ensign shell. Think of it like Gmail/Drive/Calendar sharing the Google chrome.</div>
 
   </div>
 </section>
@@ -419,14 +419,14 @@ a { color: var(--brand-primary); }
 
     <h3 style="font-size: 14px; margin-bottom: 10px;">Expanded Nav — Recommended</h3>
     <div class="frame">
-      <div class="frame-chrome"><span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span>cosmo.ensignservices.com / write-offs / inbox</span></div>
+      <div class="frame-chrome"><span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span>Cosmos.ensignservices.com / write-offs / inbox</span></div>
       <div class="app">
         <!-- Sidebar -->
         <aside class="sidebar">
           <div class="sidebar-brand">
-            <svg width="32" height="32"><use href="#cosmo-mark"/></svg>
+            <svg width="32" height="32"><use href="#Cosmos-mark"/></svg>
             <div class="brand-block">
-              <span class="app-name">Cosmo</span>
+              <span class="app-name">Cosmos</span>
               <span class="module-name">Write-Offs</span>
             </div>
           </div>
@@ -508,7 +508,7 @@ a { color: var(--brand-primary); }
 
     <div class="annot"><strong>Key changes from current build:</strong>
       <ul>
-        <li><strong>Brand:</strong> Cosmo identity replaces the standalone &ldquo;Write-Offs&rdquo; sidebar title. Module name becomes a subtitle.</li>
+        <li><strong>Brand:</strong> Cosmos identity replaces the standalone &ldquo;Write-Offs&rdquo; sidebar title. Module name becomes a subtitle.</li>
         <li><strong>Primary button:</strong> &ldquo;+ New Write-Off&rdquo; is navy (brand-primary), not red. Red is reserved for destructive actions only.</li>
         <li><strong>Filters section:</strong> Consistent 16px padding matches the grid below. Labels sit above inputs (not as placeholders), improving scanability.</li>
         <li><strong>Empty state:</strong> Replaces plain &ldquo;No Tasks Found&rdquo; text with a guided state showing icon + explanation + next action.</li>
@@ -521,7 +521,7 @@ a { color: var(--brand-primary); }
       <div class="frame-chrome"><span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span>Nav collapsed — icon only, no text wrap</span></div>
       <div class="app compact">
         <aside class="sidebar collapsed">
-          <div class="sidebar-brand"><svg width="32" height="32"><use href="#cosmo-mark"/></svg></div>
+          <div class="sidebar-brand"><svg width="32" height="32"><use href="#Cosmos-mark"/></svg></div>
           <ul class="nav-list">
             <li class="nav-item active" data-tip="Inbox"><span class="ico"><svg><use href="#i-inbox"/></svg></span></li>
             <li class="nav-item" data-tip="Task Management"><span class="ico"><svg><use href="#i-tasks"/></svg></span></li>
@@ -714,10 +714,10 @@ a { color: var(--brand-primary); }
 
     <h3 style="margin-top: var(--s2); margin-bottom: 10px; font-size: 14px;">Full Batch Edit Screen — Recommended</h3>
     <div class="frame">
-      <div class="frame-chrome"><span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span>cosmo.ensignservices.com / write-offs / edit / 10208</span></div>
+      <div class="frame-chrome"><span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span>Cosmos.ensignservices.com / write-offs / edit / 10208</span></div>
       <div class="app">
         <aside class="sidebar collapsed">
-          <div class="sidebar-brand"><svg width="32" height="32"><use href="#cosmo-mark"/></svg></div>
+          <div class="sidebar-brand"><svg width="32" height="32"><use href="#Cosmos-mark"/></svg></div>
           <ul class="nav-list">
             <li class="nav-item" data-tip="Inbox"><span class="ico"><svg><use href="#i-inbox"/></svg></span></li>
             <li class="nav-item" data-tip="Task Management"><span class="ico"><svg><use href="#i-tasks"/></svg></span></li>
@@ -974,7 +974,7 @@ a { color: var(--brand-primary); }
       <div style="display: flex; min-height: 640px; background: var(--bg);">
         <!-- Sidebar -->
         <aside class="sidebar collapsed">
-          <div class="sidebar-brand"><svg width="32" height="32"><use href="#cosmo-mark"/></svg></div>
+          <div class="sidebar-brand"><svg width="32" height="32"><use href="#Cosmos-mark"/></svg></div>
           <ul class="nav-list">
             <li class="nav-item" data-tip="Inbox"><span class="ico"><svg><use href="#i-inbox"/></svg></span></li>
             <li class="nav-item active" data-tip="Task Management"><span class="ico"><svg><use href="#i-tasks"/></svg></span></li>
@@ -1218,7 +1218,7 @@ a { color: var(--brand-primary); }
 <section class="section-card" id="patterns">
   <div class="section-head">
     <h2>9. Reusable Template Patterns</h2>
-    <p>These are the building blocks to formalize for future Cosmo modules (AP, HR, Credentialing). Each pattern below maps to a Mendix snippet / page template the team can version in a shared module.</p>
+    <p>These are the building blocks to formalize for future Cosmos modules (AP, HR, Credentialing). Each pattern below maps to a Mendix snippet / page template the team can version in a shared module.</p>
   </div>
   <div class="section-body">
 
@@ -1226,11 +1226,11 @@ a { color: var(--brand-primary); }
       <!-- Pattern 1 -->
       <div class="pattern">
         <span class="pattern-tag">App Shell</span>
-        <h4>Cosmo / Ensign Brand Lock-up</h4>
-        <p>Reused across every Cosmo module. Only the module-name subtitle changes.</p>
+        <h4>Cosmos / Ensign Brand Lock-up</h4>
+        <p>Reused across every Cosmos module. Only the module-name subtitle changes.</p>
         <div class="pattern-demo" style="background: var(--brand-primary); display: flex; align-items: center; gap: 10px; padding: 12px;">
-          <svg width="32" height="32"><use href="#cosmo-mark"/></svg>
-          <div class="brand-block"><span class="app-name">Cosmo</span><span class="module-name">Write-Offs</span></div>
+          <svg width="32" height="32"><use href="#Cosmos-mark"/></svg>
+          <div class="brand-block"><span class="app-name">Cosmos</span><span class="module-name">Write-Offs</span></div>
         </div>
       </div>
 
@@ -1418,7 +1418,7 @@ a { color: var(--brand-primary); }
 
     </div>
 
-    <div class="annot" style="margin-top: var(--s2);"><strong>How to operationalize:</strong> Each pattern above should become a Mendix Snippet (or a small Building Block page template) stored in a shared module. Then every new Cosmo app imports that module and can&rsquo;t accidentally diverge. When you need to tune spacing/color globally, you change it once in the shared module and all apps inherit.</div>
+    <div class="annot" style="margin-top: var(--s2);"><strong>How to operationalize:</strong> Each pattern above should become a Mendix Snippet (or a small Building Block page template) stored in a shared module. Then every new Cosmos app imports that module and can&rsquo;t accidentally diverge. When you need to tune spacing/color globally, you change it once in the shared module and all apps inherit.</div>
 
   </div>
 </section>
@@ -1450,7 +1450,7 @@ a { color: var(--brand-primary); }
         <tr><td>5</td><td><strong>Label the icon-only buttons</strong> in batch edit header (Send for Approval, Cancel, Assign, Print)</td><td><span class="chip" style="background: #FDEEEE; color: var(--brand-danger);">High</span></td><td>Low</td><td>Enforces &ldquo;tooltip-or-label&rdquo; rule</td></tr>
         <tr><td>6</td><td><strong>Task list row actions:</strong> primary button (Claim/Review) + kebab overflow; remove 5 identical icon-only buttons</td><td><span class="chip" style="background: #FDEEEE; color: var(--brand-danger);">High</span></td><td>Low</td><td>&ldquo;Action Row&rdquo; pattern</td></tr>
         <tr><td>7</td><td><strong>Add priority cue column</strong> — leading status dot + red overdue dates in Task Management grid</td><td><span class="chip" style="background: #FEF6E7; color: #8A5A00;">Med</span></td><td>Low</td><td>&ldquo;Row Priority Cue&rdquo; pattern</td></tr>
-        <tr><td>8</td><td><strong>Swap sidebar identity to Cosmo mark + wordmark</strong>; fix collapsed state to icon-only</td><td><span class="chip" style="background: #FEF6E7; color: #8A5A00;">Med</span></td><td>Low</td><td>Unblocks all future modules</td></tr>
+        <tr><td>8</td><td><strong>Swap sidebar identity to Cosmos mark + wordmark</strong>; fix collapsed state to icon-only</td><td><span class="chip" style="background: #FEF6E7; color: #8A5A00;">Med</span></td><td>Low</td><td>Unblocks all future modules</td></tr>
         <tr><td>9</td><td><strong>Documents card:</strong> Required/Optional chips, amber missing-state row, upload CTA in-line</td><td><span class="chip" style="background: #FEF6E7; color: #8A5A00;">Med</span></td><td>Low</td><td>&ldquo;Document Row&rdquo; pattern</td></tr>
         <tr><td>10</td><td><strong>Right-align financial columns</strong>, add tabular nums, enforce 2 decimals, add total row</td><td><span class="chip" style="background: #FEF6E7; color: #8A5A00;">Med</span></td><td>Low</td><td>&ldquo;Financial Field&rdquo; pattern</td></tr>
         <tr><td>11</td><td><strong>Normalize spacing:</strong> 16px card padding everywhere, 40-44px grid rows, 24px between cards</td><td><span class="chip" style="background: #FEF6E7; color: #8A5A00;">Med</span></td><td>Medium</td><td>Spacing token discipline</td></tr>
@@ -1463,7 +1463,7 @@ a { color: var(--brand-primary); }
 </section>
 
 <footer style="text-align: center; padding: var(--s2); color: var(--font-color-detail); font-size: 12px;">
-  Prepared for Ensign Services · Cosmo / Write-Offs UX Cleanup · April 2026
+  Prepared for Ensign Services · Cosmos / Write-Offs UX Cleanup · April 2026
 </footer>
 
 </div>
